@@ -1,0 +1,161 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   THE COVER, AND HOW THE PAGES TURN.
+
+   comic.css has the colours, the drawing kit and the frames. This file has
+   the two things that move on scroll: the sea coming up over the hero, and
+   each page sliding over the one before it.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Lenis does the easing; a second one on top of it is treacle */
+html:has(.cx) { scroll-behavior: auto; }
+
+.cx-hero { position: relative; background: var(--sun); }
+.cx-stage {
+  --sea-h: 25%;
+  --boat: min(43vw, 64svh);
+  --disc: min(66vw, 92svh);
+  position: relative;
+  height: max(100svh, 560px);
+  overflow: clip;
+  background: var(--sun);
+  touch-action: pan-y;
+}
+.cx-sun {
+  position: absolute;
+  left: calc(50% - var(--disc) / 2);
+  bottom: calc(var(--sea-h) - var(--disc) * 0.3);
+  width: var(--disc);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sun-pale);
+}
+.cx-water { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.cx-title {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(70px, 10.5svh, 150px) 0 auto;
+  font-size: min(15.2vw, 33svh);
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+}
+.cx-word { display: inline-block; white-space: nowrap; }
+.cx-word + .cx-word { margin-left: 0.2em; }
+.cx-l, .cx-li { display: inline-block; }
+.cx-li { transform-origin: 50% 80%; will-change: transform; }
+
+/* ── the boat ──────────────────────────────────────────────────────────── */
+.cx-boat { position: absolute; z-index: 2; left: 0; top: 0; width: var(--boat); aspect-ratio: 3 / 2; transform-origin: 50% 74%; will-change: transform; }
+/* cut off behind the hull, or a steep wave shows what is under the boat */
+.cx-crew { position: absolute; left: 16.667%; top: 0; width: 66.667%; clip-path: inset(-300px -300px 8%); }
+.cx-hull, .cx-sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cx-sheet { visibility: hidden; }
+.cx-edge-line, .cx-crease, .cx-paper { stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+.cx-edge-line { fill: none; }
+.cx-base { fill: var(--paper); }
+.cx-fold-shade { fill: color-mix(in oklab, var(--paper) 84%, var(--ink-soft)); }
+.cx-crease { fill: none; stroke-width: 5; }
+.cx-hull-says { font: 400 43px/1 var(--show); fill: var(--ink); stroke: none; }
+.cx-paper { fill: var(--paper); }
+.cx-flap { fill: color-mix(in oklab, var(--paper) 93%, var(--ink-soft)); }
+.cx-wire path { fill: none; stroke: var(--ink); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.cx-poke { position: absolute; left: 14%; top: -2%; width: 72%; height: 66%; padding: 0; border: 0; border-radius: 40%; background: none; cursor: pointer; }
+.cx .cx-poke:focus-visible { border-radius: 40%; }
+
+.cx-hello-bubble {
+  position: absolute;
+  left: 78%;
+  bottom: 84%;
+  width: max-content;
+  max-width: 270px;
+  pointer-events: none;
+  transform-origin: 0 100%;
+  animation: cx-speak 3.8s 0.15s both;
+}
+.cx-hello-bubble::after { left: 26px; transform: skewX(34deg) rotate(45deg); }
+.cx-stage[data-intro] .cx-hello-bubble { animation: none; visibility: hidden; }
+@keyframes cx-speak {
+  0% { transform: scale(0.5) rotate(-8deg); opacity: 0; animation-timing-function: var(--pop); }
+  9%, 93% { transform: none; opacity: 1; }
+  100% { transform: scale(0.8) rotate(4deg); opacity: 0; }
+}
+
+/* ── what is written on the water ──────────────────────────────────────── */
+.cx-deck {
+  position: absolute;
+  z-index: 4;
+  inset: auto var(--pad) clamp(20px, 4.4svh, 48px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  color: var(--paper);
+  pointer-events: none;
+}
+.cx-deck > * { pointer-events: auto; }
+.cx-deck > p { max-width: 12em; font-size: clamp(19px, 1.75vw, 27px); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.cx-deck .cx-film-say { left: auto; right: calc(100% + 12px); transform: translate(10px, -50%) scale(0.9); transform-origin: 100% 50%; }
+.cx-deck .cx-film-btn:is(:hover, :focus-visible) ~ .cx-film-say { transform: translateY(-50%); }
+.cx-below {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-size: min(9.4vw, 17svh);
+  opacity: 0;
+  pointer-events: none;
+}
+.cx-below span { color: var(--sun); }
+
+/* ══ the pages ══════════════════════════════════════════════════════════ */
+.cx-card { position: relative; min-height: 100svh; display: grid; align-content: center; background: linear-gradient(transparent 60px, var(--flat) 59px); }
+/* the line is just off the top of the screen once the page has landed */
+.cx-rim { position: absolute; left: 0; top: -64px; width: 100%; height: 125px; overflow: visible; pointer-events: none; }
+.cx-rim path:first-child { fill: var(--flat); }
+.cx-rim path:last-child { fill: none; stroke: var(--ink); stroke-width: 6px; vector-effect: non-scaling-stroke; }
+
+/* Everything below only happens for somebody who has not asked for less of
+   it. Without it the page is a column of sections, one under another. */
+@media (prefers-reduced-motion: no-preference) {
+  .cx-stage { position: sticky; top: 0; }
+  /* the sea needs this much scroll to come in and be read */
+  .cx-hero { height: calc(max(100svh, 560px) + 172vh); }
+  .cx-turn { position: relative; z-index: 1; margin-top: -100vh; }
+  /* a page taller than the screen sticks by its foot, so that all of it has
+     been read before the next one covers it; --tall is measured */
+  .cx-strip, .cx-panel { will-change: transform; }
+  .cx-turn > .cx-card { position: sticky; top: min(0px, calc(100vh - var(--tall, 100vh))); will-change: transform; }
+  .cx-hold { height: calc(100vh + 42vh); }
+  /* on a phone the foot of the page is the buttons: leave them a moment */
+  @media (max-width: 900px) { .cx-hold { height: 128vh; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-hold { display: none; }
+  .cx-li { will-change: auto; }
+}
+
+/* ══ held upright ═══════════════════════════════════════════════════════ */
+@media (max-width: 900px) and (min-height: 481px), (max-aspect-ratio: 1 / 1) {
+  .cx-stage { --sea-h: 27%; --boat: min(90vw, 50svh); --disc: min(120vw, 64svh); }
+  .cx-title { inset: clamp(84px, 13svh, 170px) 0 auto; font-size: min(20vw, 15svh); line-height: 0.94; white-space: normal; }
+  .cx-title .cx-word { display: block; width: fit-content; margin: 0 auto; }
+  .cx-hello-bubble { left: auto; right: 0; bottom: 92%; max-width: 230px; transform-origin: 60% 100%; }
+  .cx-hello-bubble::after { left: 46%; }
+  .cx-below { font-size: 11.2vw; }
+  .cx-deck > p { font-size: 20px; }
+}
+@media (hover: none) and (max-width: 900px) { .cx-deck .cx-film-say { display: none; } }
+
+/* a phone on its side */
+@media (max-height: 480px) and (min-aspect-ratio: 1 / 1) {
+  .cx-stage { --sea-h: 27%; --boat: min(43vw, 74svh); height: max(100svh, 330px); }
+  .cx-hero { height: calc(max(100svh, 330px) + 172vh); }
+  .cx-title { inset: 58px 0 auto; font-size: min(11.5vw, 27svh); }
+  .cx-hello-bubble { left: 88%; bottom: 58%; }
+  .cx-deck { bottom: 12px; }
+  .cx-deck > p { font-size: 16px; }
+}
+@media (min-width: 1800px) { .cx-hello-bubble { max-width: 17vw; } }

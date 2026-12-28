@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router";
 import { lazy, Suspense } from "react";
 import { ScrollToTop } from "./components/ScrollToTop";
 
@@ -9,9 +9,13 @@ const FrictionPage = lazy(() => import("./components/FrictionPage").then((m) => 
 const AboutPage = lazy(() => import("./components/AboutPage").then((m) => ({ default: m.AboutPage })));
 
 /* The homepage. */
-const HomeResolve = lazy(() => import("./components/HomeResolve").then((m) => ({ default: m.HomeResolve })));
+const HomeComic = lazy(() => import("./components/HomeComic").then((m) => ({ default: m.HomeComic })));
 
 function RouteFallback() {
+  /* the homepage opens on a yellow sky, so its loading frame is that sky and
+     not a black screen with a word on it; the case studies are dark */
+  const { pathname } = useLocation();
+  if (pathname === "/") return <div style={{ minHeight: "100vh", backgroundColor: "#FFC93C" }} />;
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#05070C" }}>
       <span
@@ -36,7 +40,7 @@ export default function App() {
       <div className="min-h-screen antialiased" style={{ backgroundColor: "#05070C" }}>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
-            <Route path="/" element={<HomeResolve />} />
+            <Route path="/" element={<HomeComic />} />
             <Route path="/bumper" element={<BumperCasePage />} />
             <Route path="/headroom" element={<HeadroomPage />} />
             <Route path="/friction" element={<FrictionPage />} />
