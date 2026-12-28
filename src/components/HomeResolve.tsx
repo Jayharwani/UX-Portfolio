@@ -20,7 +20,7 @@ import "../styles/resolve.css";
 /* --------------------------------------------------------------------------
    RESOLVE — the homepage.
 
-   Every one of these five projects does the same thing: it takes a mess and
+   Every one of these four projects does the same thing: it takes a mess and
    returns one clear thing. So the page is one lattice that is never created
    and never destroyed, only deformed, and each deformation is a product's
    actual mechanic. The thing you are reading about is the thing you are
@@ -134,7 +134,7 @@ export function HomeResolve() {
                 </span>
               </h1>
               <p className="rs-byline">
-                Four shipped, one concept. Each one takes something messy and gives back one clear thing.
+                Three shipped, one concept. Each one takes something messy and gives back one clear thing.
               </p>
               {/* inside .rs-hero-copy on purpose, so it leaves with the rest
                   of the hero rather than hanging about over the first
