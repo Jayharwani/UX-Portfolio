@@ -53,10 +53,13 @@ lens and ends the cover by landing back on it.
 - `lens.ts` promises that 18.2 by 10.9 units are always in view, or 9.7 by 21.5
   on an upright screen. Look at 360x640, 390x844, 844x390 and 768x1024 after
   moving any of it.
-- **The first paint is lilac on a visit with an intro and yellow on one
-  without**, painted by the script in `index.html` and by `App.tsx` before there
-  is a stylesheet. Both ask the same questions as `can3D()` and `wantsIntro()` in
-  `visit.ts`, and the token check covers the two colours.
+- **The intro plays on every load and every refresh**, and a refresh always
+  starts from the top. Jay asked for that. It does not play on the way back from
+  a case study, or on a link to one project. The script in `index.html` decides
+  and leaves `data-intro` on the page for `wantsIntro()` in `visit.ts`.
+- **The first paint is lilac when the intro is coming and yellow when it is
+  not**, painted by that script and by `App.tsx` before there is a stylesheet.
+  The token check covers the two colours.
 - **The last thing on the cover is the lilac of the first chapter.** `--cover` is
   1 from the moment the ball fills the lens. The chapter's top edge has no line.
 - **The toys in the chapters are photographs of the scene**, taken by `photo.ts`

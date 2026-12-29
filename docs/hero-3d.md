@@ -20,7 +20,7 @@ and what it measured.
    chunk and the shapes at the same time (`fetch.ts`). The first paint is flat
    lilac, by a few lines in `index.html` that run before any of the site's own
    code: it is the ball, from no distance at all.
-2. First visit of a session: 4.3 seconds. The ball drops off the lens, wakes
+2. Every load and every refresh: 4.3 seconds. The ball drops off the lens, wakes
    each letter by landing on it, and stops at the end of the name. Pinch lands on
    top, and the pencil writes "Hi, I'm" and goes back to leaning. `TIME` in
    `motion.ts` has every moment of it. A press, a key, the wheel or a finger ends

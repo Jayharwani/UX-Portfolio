@@ -52,9 +52,10 @@ await new Promise((r) => (ws.onopen = r));
 const ev = async (expression) => (await cmd("Runtime.evaluate", { expression, returnByValue: true })).result?.value;
 
 await cmd("Page.enable");
-/* a returning visitor's page: no intro, and as long as it needs to load */
+/* the page as it is on the way back from a case study, which has no intro, and
+   as long as it needs to load */
 await cmd("Page.addScriptToEvaluateOnNewDocument", {
-  source: `sessionStorage.setItem("cx-intro", "1"); { const later = setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 2000 ? 20000 : ms, ...a); }`,
+  source: `sessionStorage.setItem("cx-intro", "1"); Object.defineProperty(document, "referrer", { get: () => location.origin + "/friction" }); { const later = setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 2000 ? 20000 : ms, ...a); }`,
 });
 const up = () => ev(`!!document.querySelector(".cx-world[data-up]")`);
 let missed = 0;
