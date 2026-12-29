@@ -2,6 +2,46 @@
 
 Project instructions for Claude Code. Read this before touching anything.
 
+## The homepage is the comic (read this first)
+
+Since December 2026 the route `/` renders `HomeComic.tsx`: a comic with a blue
+crab called Pinch, a 3D cover, four project pages that slide over one another
+and a harbour at the end. **Everything below about the Resolve homepage (the
+dark page, the point field, the letterbox, the four accents) describes files
+that are still in the repo and that nothing loads.** The general rules in this
+file (performance, dependencies, reduced motion, accessibility, case studies)
+still hold for both.
+
+What is particular to the comic:
+
+- **Colours are the tokens on `.cx` in `src/styles/comic.css`**, or a mix of two
+  of them. `src/hero3d/kit.ts` holds the one other copy, because WebGL cannot
+  read a stylesheet, and `scripts/check-tokens.mjs` fails if they disagree.
+- **Type is Shrikhand (`--show`) and Baloo Bhai 2 (`--talk`).**
+- **GSAP and the stylesheet never animate the same property of one element.**
+- **The cover's copy is fixed**: "Make it pop." on the balloons, "by Friday." on
+  the hull. The brief behind it is summarised in `docs/hero-3d.md`.
+
+### The 3D cover, `src/hero3d/`
+
+- It is a separate chunk plus `three`, about 157 kB gzip together, budget 190.
+  `fetch.ts` asks for it alongside the homepage. **It has 1200 ms to be ready**;
+  after that the visit gets `Hero2D.tsx`, and one is never swapped for the other
+  while somebody is reading. Anything added to start-up is spent out of that.
+- `puff.ts` blows outlines up into balloons in a worker. **It must not import
+  `three`**, or the worker carries a second copy of it. Do not call
+  `computeVertexNormals()` on what it returns: the normals are relaxed on
+  purpose.
+- `POP` in `kit.ts` is the one circle every material reads, and it is module
+  state, so only one hero can be mounted at a time.
+- The waves exist in JavaScript and GLSL, both generated from `WAVES` in
+  `sea.ts`. Never edit one side.
+- Colours leave the shaders as display values. `LinearSRGBColorSpace` and
+  `NoToneMapping` are what keep the sky exactly `#ffc93c`.
+- The loop is on gsap's ticker, after Lenis, and off it whenever the hero is
+  under water, off screen or in a hidden tab. `.cx-surface` is what it watches:
+  the stage itself is sticky and never leaves.
+
 ## What this is
 
 Jay Harwani's portfolio homepage (jayharwani.com). A single dark, cinematic
@@ -65,8 +105,8 @@ fails the deploy outright.
 - **Case studies use `motion` and `lucide-react`**, lazily, through their own
   route chunks. They never reach the homepage bundle. Do not import `motion`
   from homepage code; the homepage animates with GSAP.
-- **Dependencies are the eight in `package.json` and no more**, without asking:
-  gsap, lenis, lucide-react, motion, react, react-dom, react-router, three.
+- **Dependencies are the nine in `package.json` and no more**, without asking:
+  delaunator (the balloons in the 3D cover), gsap, lenis, lucide-react, motion, react, react-dom, react-router, three.
   `matter-js`, `@react-three/fiber` and `@phosphor-icons/react` were removed
   when the last importer went; do not reintroduce them.
 - **Tailwind IS used, by the case studies.** An earlier version of this file
