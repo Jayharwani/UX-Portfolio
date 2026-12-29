@@ -5,8 +5,8 @@ Project instructions for Claude Code. Read this before touching anything.
 ## The homepage is the comic (read this first)
 
 Since December 2026 the route `/` renders `HomeComic.tsx`: a comic with a blue
-crab called Pinch, a 3D cover you can walk into, four project pages that slide
-over one another and a harbour at the end. **Everything below about the Resolve homepage (the
+crab called Pinch, a 3D cover, four project pages that slide over one another
+and a harbour at the end. **Everything below about the Resolve homepage (the
 dark page, the point field, the letterbox, the four accents) describes files
 that are still in the repo and that nothing loads.** The general rules in this
 file (performance, dependencies, reduced motion, accessibility, case studies)
@@ -19,39 +19,46 @@ What is particular to the comic:
   read a stylesheet, and `scripts/check-tokens.mjs` fails if they disagree.
 - **Type is Shrikhand (`--show`) and Baloo Bhai 2 (`--talk`).**
 - **GSAP and the stylesheet never animate the same property of one element.**
-- **The cover's copy is fixed**: "Hi, I'm" in the page, JAY. in the scene, and
-  "Product designer who codes. AI makes it fast. I make it make sense." The brief
-  behind it is summarised in `docs/hero-3d.md`.
+- **The cover's copy is fixed**, and is all in `Signs.tsx`, `speech.ts` and
+  `Hero.tsx`. 12,389 km is the number Jay gives in the film. No project is named
+  or shown on the cover. The brief behind it is summarised in `docs/hero-3d.md`.
 
 ### The 3D cover, `src/hero3d/`
 
-Each letter is a room about one project: J Healthy Switch, A Friction,
-Y Headroom, and the full stop Bumper with Pinch on top. `whose.ts` is the one
-place that says so.
+"Hi, I'm Jay.": J is a product designer, A is a coder, Y is a human, and the full
+stop is a ball that Pinch is holding still. It opens the page by dropping off the
+lens and ends the cover by landing back on it.
 
-- It is a separate chunk plus `three` and a worker, about 180 kB gzip together,
+- It is a separate chunk plus `three` and a worker, about 187 kB gzip together,
   budget 195. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
   be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
   for the other while somebody is reading.
+- **`motion.ts` has every moment**: `TIME` for the intro, `DOWN` for the way down.
 - **The fallback is two photographs of the scene.** Change how the scene looks
   and they are out of date: `npm run build && npm run preview`, then
-  `node scripts/stills.mjs`, which also takes the share card. The links over
-  the letters in `comic-cover.css` are placed in the camera's own units.
-- `make.worker.ts` builds the letters and Pinch. **Nothing it imports may import
-  `three`**, or the worker carries a second copy of it. Do not call
-  `computeVertexNormals()` on what `puff.ts` returns: the normals are relaxed on
-  purpose.
+  `node scripts/stills.mjs`, which also takes the share card and prints where the
+  words go for `.cx-still` in `comic-cover.css`.
+- `make.worker.ts` builds the letters, the globe, the words and Pinch. **Nothing
+  it imports may import `three`**, or the worker carries a second copy of it. Do
+  not call `computeVertexNormals()` on what `puff.ts` returns: the normals are
+  relaxed on purpose.
 - **Every solid thing shares one material**, `toy()` in `kit.ts`. A second kind
   of material is another shader to compile, and that is spent out of the 2000 ms.
+- **Never hide or add a light.** One more or one fewer and every shader is made
+  again, which is half a second on the spot. Turn it down to 0.
+- **Nothing may add or remove a node in the page once a frame.** With the
+  `:has()` rules in the stylesheets that restyles all of it. Write into the text
+  that is there, as the kilometres do.
 - `light.ts` is baked by `scripts/bake-light.mjs`. Do not edit it by hand.
-- `lens.ts` promises that 17.4 by 9.8 units are always in view, or 9.6 by 15.5
-  on an upright screen. The words are laid out around that, so look at 360x640,
-  390x664 and 768x1024 after moving any of them.
-- **The first paint is a light switch drawn three times over**: by the script in
-  `index.html`, by `Boot.tsx`, and by the scene. `boot.css` has its own copy of
-  two colours, which the token check covers, and the script asks the same
-  questions as `can3D()` and `wantsIntro()` in `visit.ts`. Change one, change
-  all, or the page jumps.
+- `lens.ts` promises that 18.2 by 10.9 units are always in view, or 9.7 by 21.5
+  on an upright screen. Look at 360x640, 390x844, 844x390 and 768x1024 after
+  moving any of it.
+- **The first paint is lilac on a visit with an intro and yellow on one
+  without**, painted by the script in `index.html` and by `App.tsx` before there
+  is a stylesheet. Both ask the same questions as `can3D()` and `wantsIntro()` in
+  `visit.ts`, and the token check covers the two colours.
+- **The last thing on the cover is the lilac of the first chapter.** `--cover` is
+  1 from the moment the ball fills the lens. The chapter's top edge has no line.
 - **The toys in the chapters are photographs of the scene**, taken by `photo.ts`
   while nothing else is happening and dropped in by `dropins.ts`. No canvas
   `shadowBlur` or `filter`: the first use stops the page for a third of a second.
