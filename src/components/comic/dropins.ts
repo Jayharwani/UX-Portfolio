@@ -58,21 +58,12 @@ export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void 
   const frame = art?.closest<HTMLElement>(".cx-panel");
   if (!turn || !card || !art || !frame) return () => {};
 
-  toy.className = "cx-toy";
-  toy.setAttribute("aria-hidden", "true");
-  toy.dataset.gone = "";
-  card.append(toy);
-  turn.dataset.toy = "";
-  if (!stays) art.dataset.lands = "";
-
   /** how far down the page of its chapter the drawing is */
   let deep = 0;
   const measure = () => {
     deep = frame.offsetHeight * 0.6;
     for (let e: HTMLElement | null = frame; e && e !== turn; e = e.offsetParent as HTMLElement | null) deep += e.offsetTop;
   };
-  const size = new ResizeObserver(measure);
-  size.observe(turn);
   measure();
   const wanted = () => {
     const { at, over } = fallOf(deep / innerHeight);
@@ -114,6 +105,17 @@ export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void 
     const top = -now / 2 + (y + now / 2) * f;
     toy.style.transform = `translate(${(left - s.left).toFixed(1)}px, ${(top - s.top).toFixed(1)}px) translate(-50%, -50%) rotate(${((1 - q) * -38).toFixed(2)}deg) scale(${(now / toy.width).toFixed(4)})`;
   };
+
+  /* everything has been measured, and only now is anything put in the page:
+     the other way round the browser has to lay it all out twice */
+  toy.className = "cx-toy";
+  toy.setAttribute("aria-hidden", "true");
+  toy.dataset.gone = "";
+  card.append(toy);
+  turn.dataset.toy = "";
+  if (!stays) art.dataset.lands = "";
+  const size = new ResizeObserver(measure);
+  size.observe(turn);
 
   let near = false;
   const eye = new IntersectionObserver(

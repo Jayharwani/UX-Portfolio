@@ -10,7 +10,7 @@ import { DEPTH, KEYS, type Key } from "./letters";
 import type { Made } from "./make.worker";
 import { TIME, clamp01, lerp, near, spring, type Now, type Pick } from "./motion";
 import { makeName } from "./name";
-import { takePhoto } from "./photo";
+import { takePhoto, type Photo } from "./photo";
 import { shelf, type Fine } from "./props";
 import { makeScribe } from "./scribe";
 import { makeStage } from "./stage";
@@ -135,6 +135,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   };
   const lever = new THREE.Box3(new THREE.Vector3(-0.46, -0.82, -0.3), new THREE.Vector3(0.46, 0.82, 0.6));
   const round = new THREE.Sphere(new THREE.Vector3(), BALL);
+  let model: THREE.Group | null = null;
 
   return {
     now,
@@ -166,13 +167,19 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       renderer.shadowMap.needsUpdate = now.night < 1 || now.dive > 0;
       renderer.render(scene, camera);
     },
-    /** A cut-out of one of the chapters' toys. It is built, photographed and
-     *  thrown away again, and the burger sets off nearest to you. */
-    photograph(k: ToyOf) {
-      const toy = new THREE.Group().add(...TOYS[k](q));
-      toy.position.y = 1.2;
-      toy.scale.setScalar(1.08);
+    /** A cut-out of one of the chapters' toys. It is built the first time it is
+     *  asked for, photographed the second time and then thrown away: either of
+     *  them is most of a frame. */
+    photograph(k: ToyOf): Photo | null {
+      if (!model) {
+        model = new THREE.Group().add(...TOYS[k](q));
+        model.position.y = 1.2;
+        return null;
+      }
+      const toy = model;
+      model = null;
       scene.add(toy);
+      /* the burger sets off nearest to you */
       const photo = takePhoto(renderer, scene, [toy], k === "healthy" ? 900 : 640);
       scene.remove(toy);
       toy.traverse((o) => {

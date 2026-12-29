@@ -90,6 +90,9 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   let writing = false;
   let shown = "";
   const trip = Number(far.dataset.to);
+  /** Written into, and not replaced: a new piece of text would have the
+   *  browser go over every style on the page, sixty times a second */
+  const count = far.firstChild as Text;
   /** half of how much room each sign takes up */
   let halves: number[] = [];
   let letGo = 0;
@@ -97,7 +100,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   /** was it, last frame? A skip lands between two of them */
   let playing = false;
   /** the chapters' toys that have not had their picture taken, and when to take
-   *  the next: one every quarter of a second in which nothing else is going on */
+   *  the next step of that: only while nothing else is going on */
   const shy = still ? [] : (Object.keys(TOYS) as ToyOf[]);
   let calm = 0;
   const pace = keepPace((level) => {
@@ -152,7 +155,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     if (now.wrote !== wrote) hello.style.setProperty("--wrote", (wrote = now.wrote).toFixed(3));
     if (now.intro !== writing) stage.toggleAttribute("data-writing", (writing = now.intro));
     const km = Math.round(now.trip * trip).toLocaleString("en-US");
-    if (km !== shown) far.textContent = shown = km;
+    if (km !== shown) count.data = shown = km;
   };
   const draw = (dt: number) => {
     hero.step(t, dt);
@@ -225,9 +228,9 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     }
     if (now.intro || now.pick || down || now.night > 0.01) calm = t + 0.4;
     else if (shy.length && t > calm) {
-      calm = t + 0.25;
-      const k = shy.shift()!;
-      onPhoto(k, hero.photograph(k));
+      calm = t + 0.2;
+      const photo = hero.photograph(shy[0]);
+      if (photo) onPhoto(shy.shift()!, photo);
     }
     now.look.x = near(now.look.x, down ? 0 : (pointer?.look.x ?? 0), 3.7, dt);
     now.look.y = near(now.look.y, down ? 0 : (pointer?.look.y ?? 0), 3.7, dt);

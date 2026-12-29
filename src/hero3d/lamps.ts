@@ -40,8 +40,10 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
   for (const k of KEYS) {
     const { wide, paint } = LETTERS[k];
     lamps[k] = new THREE.PointLight(color(mix(paint, T.paper, 0.55)), 0, 7, 1.6);
-    lamps[k].position.set(...LAMP[k]);
-    letters[k].add(lamps[k]);
+    /* It is not in the letter, but goes where the letter goes. A letter that is
+       not up yet is hidden, and a hidden lamp is one fewer: every shader is
+       made again for it, which is half a second in the middle of the intro */
+    scene.add(lamps[k]);
     spill[k] = new THREE.MeshBasicMaterial({ map: pool, color: color(paint), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     /* as far as the edge of the stage, and nothing on the shelf */
     if (!at[k][1]) patch(scene, spill[k], [at[k][0] + wide / 2, 0.012, edgeOf(tall) - 1.6], wide + 2.6, 3.2, 2);
@@ -59,6 +61,8 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
     rim.color.copy(warm).lerp(cool, night);
     moon.intensity = 1.5 * night;
     for (const k of KEYS) {
+      const { position, quaternion, scale } = letters[k];
+      lamps[k].position.set(...LAMP[k]).multiply(scale).applyQuaternion(quaternion).add(position);
       lamps[k].intensity = saving && !night ? 0 : lerp(3.2, 26, night) * power[k];
       spill[k].opacity = 0.5 * night * power[k];
       walls[k].emissiveIntensity = lerp(0.25, 1, night) * power[k];
