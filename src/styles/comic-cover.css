@@ -148,7 +148,7 @@ html:has(.cx) { scroll-behavior: auto; }
   animation: cx-fade 0.2s both;
 }
 /* the shadows run out of the picture, so its sides are not a hard edge */
-.cx-still img { display: block; width: 100%; height: 100%; mask-image: linear-gradient(90deg, transparent, #000 1.5% 97%, transparent); }
+.cx-still img { display: block; width: 100%; height: 100%; mask-image: linear-gradient(90deg, transparent, #000 2.5% 97%, transparent), linear-gradient(transparent, #000 7% 94%, transparent); mask-composite: intersect; }
 .cx-still a { position: absolute; left: calc(var(--unit) * var(--x)); top: calc(var(--unit) * var(--y)); width: calc(var(--unit) * var(--w)); height: calc(var(--unit) * var(--h)); }
 .cx-still [data-letter="J"] { --x: 1.09; --y: 2.41; --w: 3.92; --h: 5.25; }
 .cx-still [data-letter="A"] { --x: 5.15; --y: 2.42; --w: 4.41; --h: 5.14; }
