@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { makeFace, SKIN } from "./face";
 import { roundBox, turned } from "./forms";
 import { Pile, TOKENS as T, put } from "./kit";
-import { hose, pill, sweep, type Point } from "./limb";
+import { hoses, pill, sweep, type Point, type Hose } from "./limb";
 import { clay, gloss, mix } from "./paint";
 import type { Fine } from "./props";
 
@@ -34,8 +34,7 @@ function hoodie(q: Fine) {
 }
 
 /** an arm or a leg: where it starts, where it ends and what it bends towards */
-function limb(s: number, root: THREE.Vector3, end: THREE.Mesh, cover: ReturnType<typeof clay>, thick: [number, number]) {
-  const { mesh, bend } = hose(cover);
+function limb(s: number, root: THREE.Vector3, end: THREE.Mesh, { bend }: Hose, thick: [number, number]) {
   const [at, by, way] = [V(), V(), V()];
   /** into its new shape, and which way the end of it points */
   const pull = () => {
@@ -43,8 +42,10 @@ function limb(s: number, root: THREE.Vector3, end: THREE.Mesh, cover: ReturnType
     end.position.copy(at);
     return way.subVectors(at, by).normalize();
   };
+  /* too small for anybody to miss its shadow */
+  end.castShadow = false;
   /* `kept` is where it was when he let go of the pencil */
-  return { s, at, by, kept: { at: V(), by: V() }, end, parts: [mesh, end], pull };
+  return { s, at, by, kept: { at: V(), by: V() }, end, pull };
 }
 
 export function makeBoy(q: Fine) {
@@ -60,12 +61,13 @@ export function makeBoy(q: Fine) {
   body.add(hoodie(q), head);
 
   const [skin, sleeve, jeans, cuff] = [clay(SKIN, { rough: 0.5 }), clay(T.paper, { rough: 0.72 }), clay(T.blue, { rough: 0.7 }), clay(mix(T.paper, T.ink, 0.16), { rough: 0.75 })];
-  const arms = SIDES.map((s) => {
+  const { mesh: soft, all: hose } = hoses([sleeve, sleeve, jeans, jeans], q(16), q(13));
+  const arms = SIDES.map((s, i) => {
     const hand = new Pile()
       .add(new THREE.TorusGeometry(0.14, 0.055, q(10), q(22)), cuff, put([0, -0.02, 0], [PI / 2, 0, 0]))
       .add(ball(0.17, 24), skin, put([0, 0.13, 0], [0, 0, 0], [1, 1.05, 0.86]))
       .add(ball(0.075, 16), skin, put([-0.13 * s, 0.13, 0.07], [0, 0, 0.5 * s], [0.9, 1.35, 0.9]));
-    return limb(s, V(0.37 * s, 0.76), hand.mesh(), sleeve, [0.165, 0.15]);
+    return limb(s, V(0.37 * s, 0.76), hand.mesh(), hose[i], [0.165, 0.15]);
   });
   const lace: Point[] = [[-0.09, -0.02, 0.25], [0, 0.005, 0.27], [0.09, -0.02, 0.25]];
   const shoe = new Pile()
@@ -74,8 +76,8 @@ export function makeBoy(q: Fine) {
     .add(ball(0.22, 24), clay(T.paper, { rough: 0.5 }), put([0, -0.225, 0.11], [0.06, 0, 0], [0.9, 0.36, 1.42]))
     .add(sweep(lace, pill(0.02), q(8), q(8)), gloss(T.ink))
     .mesh();
-  const legs = SIDES.map((s) => ({ ...limb(s, V(0.2 * s, 0.2, 0.14), shoe.clone(), jeans, [0.21, 0.165]), tilt: 0, turn: 0 }));
-  for (const l of [...arms, ...legs]) body.add(...l.parts);
+  const legs = SIDES.map((s, i) => ({ ...limb(s, V(0.2 * s, 0.2, 0.14), shoe.clone(), hose[i + 2], [0.21, 0.165]), tilt: 0, turn: 0 }));
+  body.add(soft, ...[...arms, ...legs].map((l) => l.end));
 
   return {
     root,
@@ -109,5 +111,6 @@ export function laptop(q: Fine) {
     .mesh();
   lid.position.set(0, 0.02, 0.27);
   group.add(lid);
+  for (const m of group.children) m.castShadow = false;
   return { group, open: (u: number) => void (lid.rotation.x = -PI / 2 + u * (PI / 2 + 0.28)) };
 }

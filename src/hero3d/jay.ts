@@ -113,9 +113,10 @@ export function makeJay(tall: boolean, q: Fine) {
     const flick = thrown < 0.14 ? 0.16 * sin((thrown / 0.14) * PI) : 0;
     /* his hand goes down with it, and comes back */
     const dip = knock(c - TIME.grab, 17, 7) * 0.5 + knock(thrown - THROW.back, 17, 7) * 0.36 - flick;
-    /* and is held a little further out while it is turning, clear of his glasses */
+    /* and is held a little further out while it is turning, clear of his glasses,
+       or a little less when the edge of a phone is right there */
     const spinning = film ? 1 - smooth(span(c, TIME.still - 0.5, TIME.still + 0.1)) : max(sin(PI * up), sin(PI * round));
-    palm.set(PALM.x - spinning * 0.14, PALM.y + sin(t * 1.6) * 0.025 * calm - dip - spinning * 0.06, PALM.z);
+    palm.set(PALM.x - spinning * (tall ? 0.05 : 0.14), PALM.y + sin(t * 1.6) * 0.025 * calm - dip - spinning * 0.06, PALM.z);
     let [lean, size] = [HELD, SMALL];
     if (c < TIME.vault) {
       lean = ride.flight(c, hi, tip);

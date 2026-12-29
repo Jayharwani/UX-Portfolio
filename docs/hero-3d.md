@@ -99,6 +99,9 @@ the landing and the catch.
 - **Jay is made on the page**, in about 50 ms on a phone. Things there are two of
   are made once, and the normals of his head come from a formula: three's
   `computeVertexNormals()` was a seventh of all of it.
+- **His arms and legs are one mesh.** As four they were sent to the card and drawn
+  one at a time, and again for their shadows, and a slow phone lost 5 frames a
+  second to it. His hands, his shoes and the laptop cast no shadow.
 - **One `ShapeGeometry` is 5 kB of download.** It brings a triangulator with it.
   The glint on his glasses is eight triangles written out by hand.
 - **The number of lights never changes.** A lamp inside a hidden letter was one
@@ -130,14 +133,15 @@ Snapdragon X laptop, headless Chrome on the real graphics card, production build
 | | |
 |---|---|
 | Download | 193 kB gzip with `three` and the worker, budget 195 |
-| At rest, laptop | 93 calls and 209k triangles, budget 180 and 240k |
-| The most on the way down | 121 calls and 236k triangles |
+| At rest, laptop | 79 calls and 201k triangles, budget 180 and 240k |
+| The most on the way down | 107 calls and 227k triangles |
 | Ready after the page appears, never visited | 0.6 to 0.7 s |
 | Same, phone with the CPU slowed 4 times | 0.9 to 1.2 s |
 | Intro, at rest, pointing, all the way down and up | 57 to 60 fps |
 | Same, phone with the CPU slowed 4 times | 56 to 60 fps |
 
-The times and frame rates are from before Jay was on it. With and without him were
-then measured in turns, on a busier machine, and there was nothing between them.
+The times and frame rates are from before Jay was on it. The page with him and the
+live one without were then measured in turns, and there was nothing between them:
+58 to 60 fps on the slowed phone.
 
 These are emulated phones. It has not been timed on a real one.

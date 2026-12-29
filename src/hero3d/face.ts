@@ -59,8 +59,7 @@ export function makeFace(q: Fine) {
   specs.position.set(0, 0.03, 0.6);
   group.add(specs);
   const frame = new Pile().add(sweep([[-0.05, 0.05, 0.075], [0, 0.075, 0.09], [0.05, 0.05, 0.075]], () => 0.036, q(8), q(8)), ink);
-  const [lens, dark, cover] = [
-    new Pile().add(ball(0.262, 24), white, put([0, 0, 0], [0, 0, 0], [1, 1, 0.34])).mesh(),
+  const [dark, cover] = [
     new Pile()
       .add(ball(0.118, 24), ink, put([0, 0, 0.074], [0, 0, 0], [1, 1.12, 0.28]))
       .add(ball(0.038, 14), white, put([0.04, 0.052, 0.1], [0, 0, 0], [1, 1, 0.4]))
@@ -77,10 +76,10 @@ export function makeFace(q: Fine) {
     const flat = new THREE.Group();
     flat.scale.z = 0.36;
     eye.add(flat);
-    part(lens.clone(), eye);
     const [pupil, lid] = [part(dark.clone(), eye), part(cover.clone(), flat)];
     lid.rotation.x = -0.52;
     frame
+      .add(ball(0.262, 24), white, put([0.3 * s, 0, 0], [0, 0.24 * s, 0], [1, 1, 0.34]))
       .add(new THREE.TorusGeometry(0.278, 0.046, q(10), q(36)), ink, put([0.3 * s, 0, 0.015], [0, 0.24 * s, 0]))
       .add(sweep([[0.565 * s, 0.03, -0.06], [0.7 * s, 0.035, -0.26], [0.74 * s, 0.02, -0.52]], () => 0.032, q(10), q(8)), ink);
     return { pupil, lid };

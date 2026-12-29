@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Pile, TOKENS as T, type Solid } from "./kit";
-import { hose } from "./limb";
+import { hoses } from "./limb";
 import { clay } from "./paint";
 import type { Fine } from "./props";
 
@@ -28,22 +28,22 @@ function star(): Solid {
 
 export function makeSparks(q: Fine) {
   const paper = clay(T.paper, { rough: 1, glow: 0.35 });
-  const trail = hose(paper, q(28), 8);
+  const { mesh: tail, all: [trail] } = hoses([paper], q(28), 8);
   const ray = new Pile().add(new THREE.CapsuleGeometry(0.036, 0.2, 4, 10), clay(T.ink, { rough: 1 })).mesh();
   const rays = Array.from({ length: RAYS }, (_, i) => (i ? ray.clone() : ray));
-  const group = new THREE.Group().add(trail.mesh, ...rays);
+  const group = new THREE.Group().add(tail, ...rays);
 
   const glint = new Pile().add(star(), paper).mesh();
   glint.position.set(0.5, 0.26, 0.86);
-  for (const m of [trail.mesh, ...rays, glint]) m.castShadow = m.receiveShadow = false;
+  for (const m of [tail, ...rays, glint]) m.castShadow = m.receiveShadow = false;
 
   return {
     group,
     glint,
     /** from where the pencil was to where it is, thin at the old end */
     streak(at: (u: number, out: THREE.Vector3) => void, thick: number) {
-      trail.mesh.visible = thick > 0;
-      if (trail.mesh.visible) trail.through(at, (u) => 0.006 + thick * u);
+      tail.visible = thick > 0;
+      if (tail.visible) trail.through(at, (u) => 0.006 + thick * u);
     },
     /** this long after a catch, here */
     burst(since: number, at: THREE.Vector3) {

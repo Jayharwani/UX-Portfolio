@@ -29,8 +29,8 @@ lens and ends the cover by landing back on it. Jay is a toy who writes the greet
 with a pencil bigger than he is, vaults onto the hook of the J and catches it.
 
 - It is a separate chunk plus `three` and a worker, about 193 kB gzip together,
-  budget 195, and draws at most 236k triangles, budget 240k. Both are nearly full:
-  something has to come out before anything else goes in. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
+  budget 195, and draws at most 227k triangles, budget 240k. The download is
+  nearly full: something has to come out before anything else goes in. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
   be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
   for the other while somebody is reading.
 - **`motion.ts` has every moment**: `TIME` for the intro, `DOWN` for the way down.

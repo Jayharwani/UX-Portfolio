@@ -56,10 +56,12 @@ export function sweep(points: Point[], thick: Thick, along: number, around: numb
   return { position, normal, index: corners(along, around) };
 }
 
-/** One that is pulled into a new shape every frame. */
-export function hose(f: Finish, along = 16, around = 12) {
-  const points = (along + 1) * (around + 1) * 3;
-  const mesh = new Pile().add({ position: new Float32Array(points), normal: new Float32Array(points), index: corners(along, around) }, f).mesh();
+/** Some that are pulled into new shapes every frame, one for each finish. They
+ *  are one mesh between them, so four limbs are sent and drawn as one thing. */
+export function hoses(finishes: Finish[], along: number, around: number) {
+  const points = (along + 1) * (around + 1);
+  const blank: Solid = { position: new Float32Array(points * 3), normal: new Float32Array(points * 3), index: corners(along, around) };
+  const mesh = finishes.reduce((p, f) => p.add(blank, f), new Pile()).mesh();
   /* it is never where it was made */
   mesh.frustumCulled = false;
   const [place, face] = [mesh.geometry.attributes.position, mesh.geometry.attributes.normal] as THREE.BufferAttribute[];
@@ -67,7 +69,7 @@ export function hose(f: Finish, along = 16, around = 12) {
   const [p, next, last, n, b] = [0, 0, 0, 0, 0].map(() => new THREE.Vector3());
 
   /** `at` is where it goes, and `thick` how thick it is on the way there */
-  const through = (at: (u: number, out: THREE.Vector3) => void, thick: Thick) => {
+  const through = (first: number, at: (u: number, out: THREE.Vector3) => void, thick: Thick) => {
     n.set(0.31, 0.2, 0.93);
     for (let i = 0; i <= along; i++) {
       const u = i / along;
@@ -82,21 +84,23 @@ export function hose(f: Finish, along = 16, around = 12) {
         const a = (j / around) * Math.PI * 2;
         const [c, s] = [Math.cos(a), Math.sin(a)];
         const [x, y, z] = [n.x * c + b.x * s, n.y * c + b.y * s, n.z * c + b.z * s];
-        const o = i * (around + 1) + j;
+        const o = first + i * (around + 1) + j;
         face.setXYZ(o, x, y, z);
         place.setXYZ(o, p.x + x * k, p.y + y * k, p.z + z * k);
       }
     }
     place.needsUpdate = face.needsUpdate = true;
   };
-  return {
-    mesh,
-    through,
+  const all = finishes.map((_, k) => ({
+    through: (at: (u: number, out: THREE.Vector3) => void, thick: Thick) => through(k * points, at, thick),
     /** from here to there in one soft bend, thinner as it goes */
     bend: (from: THREE.Vector3, by: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number) =>
       through(
+        k * points,
         (u, out) => void out.set(0, 0, 0).addScaledVector(from, (1 - u) ** 2).addScaledVector(by, 2 * u * (1 - u)).addScaledVector(to, u * u),
         (u) => r0 + (r1 - r0) * u,
       ),
-  };
+  }));
+  return { mesh, all };
 }
+export type Hose = ReturnType<typeof hoses>["all"][number];
