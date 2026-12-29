@@ -9,7 +9,8 @@ import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring
    counts up in place, over a patch of the card's own white.
 
    THE GEOMETRY IS MEASURED, NOT GUESSED. In the 446x1000 capture the figure
-   occupies x 52-277, y 248-318. The green "On track" pill sits at y 214 and
+   occupies x 52-277, y 248-318, and the patch over it is a little bigger, or a
+   sliver of the old dollar sign shows and the comma loses its tail. The green "On track" pill sits at y 214 and
    was contaminating a naive colour sample, which is why the numbers below
    come from a row profile rather than a bounding box. Everything is
    expressed against the frame's own width in container units, so the overlay
@@ -20,7 +21,7 @@ import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring
    -------------------------------------------------------------------------- */
 
 const SHOT = { w: 446, h: 1000 };
-const NUM = { x: 52, y: 245, w: 225, h: 74 };
+const NUM = { x: 46, y: 239, w: 225, h: 88 };
 
 /*
  * Geist is wider than the face baked into the capture, so at the cap height
@@ -53,7 +54,9 @@ export function LivePhone({ to = 1730, tilt = 6 }: { to?: number; tilt?: number 
   const srx = useSpring(rx, { stiffness: 140, damping: 20 });
   const sry = useSpring(ry, { stiffness: 140, damping: 20 });
 
-  /* fit the condensed figure to the width of the one it replaces */
+  /* Fit the condensed figure to the width of the one it replaces. Neither it nor
+     the probe may take the site-wide max-width of 100%: a probe that is capped
+     at the patch always says that it fits. */
   useEffect(() => {
     const el = out.current;
     const scr = screen.current;
@@ -64,7 +67,7 @@ export function LivePhone({ to = 1730, tilt = 6 }: { to?: number; tilt?: number 
       const cs = getComputedStyle(el);
       const probe = document.createElement("span");
       probe.style.cssText =
-        `position:absolute;visibility:hidden;white-space:nowrap;font-family:${cs.fontFamily};` +
+        `position:absolute;visibility:hidden;max-width:none;white-space:nowrap;font-family:${cs.fontFamily};` +
         `font-weight:${cs.fontWeight};font-size:${cs.fontSize};letter-spacing:${cs.letterSpacing};` +
         `font-variant-numeric:tabular-nums`;
       probe.textContent = money(to);
@@ -149,6 +152,7 @@ export function LivePhone({ to = 1730, tilt = 6 }: { to?: number; tilt?: number 
               ref={out}
               style={{
                 display: "inline-block",
+                maxWidth: "none",
                 transform: `scaleX(${squeeze})`,
                 transformOrigin: "left center",
               }}

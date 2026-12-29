@@ -1,3 +1,4 @@
+import { roomOn } from "../components/comic/frame";
 import { gsap } from "gsap";
 import type { WebGLRenderer } from "three";
 import type { Made } from "./make.worker";
@@ -68,12 +69,13 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   host.append(canvas);
   let wide = canvas.clientWidth;
   let high = canvas.clientHeight;
+  let room = roomOn(stage);
   let renderer: WebGLRenderer;
   let hero: HeroScene;
   try {
     renderer = createRenderer(canvas);
     renderer.setPixelRatio(Math.min(devicePixelRatio, CAP));
-    hero = createScene(renderer, made, { width: wide, height: high, light, still });
+    hero = createScene(renderer, made, { width: wide, height: high, room, light, still });
   } catch (e) {
     canvas.remove();
     throw e;
@@ -106,7 +108,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   const pace = keepPace((level) => {
     if (level > 1) return hero.ease(level);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
-    hero.fit(wide, high);
+    hero.fit(wide, high, room);
   });
 
   /* ── what the page is told ── */
@@ -258,16 +260,17 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     if (canvas.clientWidth === wide && canvas.clientHeight === high) return;
     [wide, high] = [canvas.clientWidth, canvas.clientHeight];
     if (!wide || !high) return;
+    room = roomOn(stage);
     if (wide < high !== hero.tall) {
       const old = hero;
       renderer.setSize(wide, high, false);
-      hero = createScene(renderer, made, { width: wide, height: high, light, still });
+      hero = createScene(renderer, made, { width: wide, height: high, room, light, still });
       hero.now.wantNight = old.now.wantNight;
       hero.skip();
       settle();
       old.dispose();
       for (let i = 2; i <= pace.level(); i++) hero.ease(i);
-    } else hero.fit(wide, high);
+    } else hero.fit(wide, high, room);
     draw(0);
     measure();
   };
@@ -307,8 +310,16 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     draw(0);
   }
   measure();
-  /* the words are another length once they are in their own lettering */
-  void document.fonts.load("1em Shrikhand").then(() => over || measure());
+  /* the words are another size once they are in their own lettering */
+  void Promise.all(["Shrikhand", "'Baloo Bhai 2'"].map((face) => document.fonts.load(`600 1em ${face}`))).then(() => {
+    if (over) return;
+    const { head, foot } = roomOn(stage);
+    if (head !== room.head || foot !== room.foot) {
+      hero.fit(wide, high, (room = { head, foot }));
+      draw(0);
+    }
+    measure();
+  });
 
   return {
     start() {

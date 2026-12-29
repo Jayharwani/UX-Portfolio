@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Room } from "../components/comic/frame";
 import { BALL, makeBall } from "./ball";
 import { makeDust } from "./dust";
 import { makeSentence } from "./enough";
@@ -49,7 +50,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   return renderer;
 }
 
-export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; light: boolean; still: boolean }) {
+export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; room: Room; light: boolean; still: boolean }) {
   let { width, height } = size;
   const { light, still } = size;
   const tall = width < height;
@@ -60,12 +61,12 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const stage = makeStage(scene, tall);
   const lens = makeLens(tall, at);
   const { camera } = lens;
-  const fit = (w: number, h: number) => {
+  const fit = (w: number, h: number, room: Room) => {
     [width, height] = [w, h];
     renderer.setSize(w, h, false);
-    lens.fit(w, h);
+    lens.fit(w, h, room);
   };
-  fit(width, height);
+  fit(width, height, size.room);
 
   const name = makeName(made, tall, at, stage, scene, q);
   const { letters } = name;

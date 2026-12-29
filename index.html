@@ -101,7 +101,7 @@
         if (!seen || (home && !back)) page.setAttribute("data-intro", "");
         if (!home) return;
         var ball = page.hasAttribute("data-intro") && window.WebGL2RenderingContext && window.Worker && !(navigator.connection || {}).saveData && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-        document.getElementById("root").innerHTML = '<div style="height:max(100svh,330px);background:' + (ball ? "#C9A7FF" : "#FFC93C") + '"></div>';
+        document.getElementById("root").innerHTML = '<div style="height:max(100svh,270px);background:' + (ball ? "#C9A7FF" : "#FFC93C") + '"></div>';
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

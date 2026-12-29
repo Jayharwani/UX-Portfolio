@@ -50,9 +50,14 @@ lens and ends the cover by landing back on it.
   `:has()` rules in the stylesheets that restyles all of it. Write into the text
   that is there, as the kilometres do.
 - `light.ts` is baked by `scripts/bake-light.mjs`. Do not edit it by hand.
-- `lens.ts` promises that 18.2 by 10.9 units are always in view, or 9.7 by 21.5
-  on an upright screen. Look at 360x640, 390x844, 844x390 and 768x1024 after
-  moving any of it.
+- **`src/components/comic/frame.ts` decides how big the scene is.** It measures
+  the top row and the words under the stage and gives the scene what is left, so
+  a size of type changed in the stylesheet cannot make them collide. The camera
+  and the photograph both ask it. Look at 320x568, 375x553, 390x844, 750x342,
+  768x1024, 1366x768 and 2560x1080 after moving any of it: a phone with its
+  browser bars showing is a good deal shorter than the phone.
+- **From 1800px across, sizes are in `--u`** in `comic.css`, which is a hundredth
+  of the width until the screen is mostly wide, and then goes by the height.
 - **The intro plays on every load and every refresh**, and a refresh always
   starts from the top. Jay asked for that. It does not play on the way back from
   a case study, or on a link to one project. The script in `index.html` decides

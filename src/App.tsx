@@ -26,7 +26,7 @@ function RouteFallback() {
      the page being left dissolves into this frame, so it has to be the right
      one of the two */
   const { pathname } = useLocation();
-  if (pathname === "/") return <div style={{ height: "max(100svh, 330px)", background: can3D() && wantsIntro() ? "#C9A7FF" : "#FFC93C" }} />;
+  if (pathname === "/") return <div style={{ height: "max(100svh, 270px)", background: can3D() && wantsIntro() ? "#C9A7FF" : "#FFC93C" }} />;
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: pathname === "/headroom" ? "#F7F8F7" : "#05070C" }}>
       <span

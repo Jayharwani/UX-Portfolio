@@ -66,6 +66,18 @@ screen tall.
 - **Everything is drawn once before it is shown**, and what is off screen is left
   out again afterwards.
 
+## Every shape of screen
+
+The name stands between two things that are set in pixels: the row along the top
+and the words under the stage. `src/components/comic/frame.ts` measures both and
+works out how big a unit of the scene can be and how far to raise it. The still
+picture uses the same sum, so it is laid out exactly like the scene.
+
+Under 336 pixels of height, which is a phone on its side with the browser's bars
+showing, the small lines go and the four titles stay. They are still there for a
+screen reader. Checked from 280x653 to 3440x1440, with both the scene and the
+picture.
+
 ## Measured
 
 Snapdragon X laptop, headless Chrome on the real graphics card, production build.

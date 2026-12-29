@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { frame, type Room } from "../components/comic/frame";
 import { LETTERS, type Key } from "./letters";
 import { DOWN, TIME, clamp01, rail, smooth, span, type Now, type Pick } from "./motion";
 import { RUN, edgeOf, riseOf } from "./stage";
@@ -31,15 +32,14 @@ export function makeLens(tall: boolean, at: Places) {
   let down = intro;
 
   /** Fit the name to the window. Cheap, so it can run on every resize. */
-  const fit = (width: number, height: number) => {
+  const fit = (width: number, height: number, room: Room) => {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     /** how far back to stand so that this much fits */
     const see = (wide: number, high: number) => Math.max(wide / 2 / SLOPE / camera.aspect, high / 2 / SLOPE);
-    const far = tall ? see(9.7, 21.5) : see(18.2, 10.9);
-    /* on a short phone the list under the stage needs more of the screen */
-    const lift = span(camera.aspect, 0.47, 0.54) * 0.6;
-    rest = tall ? [V(-1.2, 7.4 - lift, far), V(0, 5.7 - lift)] : [V(-2.2, 4.6, far), V(0, 2.5)];
+    const { unit, lift } = frame(width, height, room);
+    const far = see(0, height / unit);
+    rest = tall ? [V(-1.2, 7.4 - lift, far), V(0, 5.7 - lift)] : [V(-2.2, 4.6 - lift, far), V(0, 2.5 - lift)];
 
     const [J, A, Y] = [middleOf(at, "J"), middleOf(at, "A"), middleOf(at, "Y")];
     const y = at.J[1];
