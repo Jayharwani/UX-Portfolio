@@ -29,7 +29,7 @@ Each letter is a room about one project: J Healthy Switch, A Friction,
 Y Headroom, and the full stop Bumper with Pinch on top. `whose.ts` is the one
 place that says so.
 
-- It is a separate chunk plus `three` and a worker, about 173 kB gzip together,
+- It is a separate chunk plus `three` and a worker, about 180 kB gzip together,
   budget 195. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
   be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
   for the other while somebody is reading.
@@ -47,6 +47,16 @@ place that says so.
 - `lens.ts` promises that 17.4 by 9.8 units are always in view, or 9.6 by 15.5
   on an upright screen. The words are laid out around that, so look at 360x640,
   390x664 and 768x1024 after moving any of them.
+- **The first paint is a light switch drawn three times over**: by the script in
+  `index.html`, by `Boot.tsx`, and by the scene. `boot.css` has its own copy of
+  two colours, which the token check covers, and the script asks the same
+  questions as `can3D()` and `wantsIntro()` in `visit.ts`. Change one, change
+  all, or the page jumps.
+- **The toys in the chapters are photographs of the scene**, taken by `photo.ts`
+  while nothing else is happening and dropped in by `dropins.ts`. No canvas
+  `shadowBlur` or `filter`: the first use stops the page for a third of a second.
+- **Nothing off screen may start work on load.** The cover has 2000 ms and every
+  other part of the page is spending the same ones.
 - The loop is on gsap's ticker, after Lenis, and off it whenever the hero is off
   screen or in a hidden tab. `.cx-surface` is what it watches: the stage itself
   is sticky and never leaves.
