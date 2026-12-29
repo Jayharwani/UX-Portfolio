@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { CONTACT, CREDITS } from "../../data/projects";
 import { afloat } from "./afloat";
 import { Boat } from "./Boat";
@@ -15,9 +15,24 @@ export function Hello() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const boat = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
-    if (!stage.current || !canvas.current || !boat.current) return;
-    return afloat({ stage: stage.current, canvas: canvas.current, boat: boat.current }).stop;
+  /* not until somebody is on their way here: the sea is work, and the start of
+     the visit has two seconds to get the cover up */
+  useEffect(() => {
+    const parts = { stage: stage.current!, canvas: canvas.current!, boat: boat.current! };
+    let stop: (() => void) | undefined;
+    const eye = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        eye.disconnect();
+        stop = afloat(parts).stop;
+      },
+      { rootMargin: "150% 0px" },
+    );
+    eye.observe(parts.stage);
+    return () => {
+      eye.disconnect();
+      stop?.();
+    };
   }, []);
 
   return (
