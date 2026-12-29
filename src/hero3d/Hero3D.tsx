@@ -50,6 +50,7 @@ export function Hero3D({ surface, stage, tagline, intro, onPlay, onFail }: Props
     /* held on to, because the last frame can come after React has let go */
     const box = crew.current!.style;
     const deep = bubbles.current!.style;
+    const by = performance.now() + READY_BY - 200;
     const late = window.setTimeout(fail, READY_BY);
 
     const mount = async () => {
@@ -63,6 +64,7 @@ export function Hero3D({ surface, stage, tagline, intro, onPlay, onFail }: Props
         tagline: tagline.current!,
         forms,
         light: isLight(),
+        by,
         intro,
         onMoment: say,
         onLost: fail,

@@ -82,12 +82,13 @@ export function turnPages(root: HTMLElement): () => void {
   let rushing = false;
   const wobble = (_: number, delta: number) => {
     const dt = Math.min(delta / 1000, 1 / 30);
+    /* read before anything is written, or the browser has to lay the page out to answer */
+    const view = window.innerHeight;
+    const y = window.scrollY;
     pull += ((clamp(-70, 70, lenis.velocity) - bend) * 190 - pull * 12) * dt;
     bend += pull * dt;
     const quiet = Math.abs(bend) < 0.05 && Math.abs(pull) < 0.5;
     if (quiet === rushing) root.toggleAttribute("data-rush", (rushing = !quiet));
-    const view = window.innerHeight;
-    const y = window.scrollY;
     turns.forEach((_turn, i) => {
       const top = starts[i] - y;
       if (top > view + 80 || top < -spans[i]) return;

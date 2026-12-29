@@ -27,6 +27,8 @@ interface Options {
   tagline: HTMLElement;
   forms: Forms;
   light: boolean;
+  /** the moment, on performance.now(), after which nothing optional is waited for */
+  by: number;
   intro: boolean;
   onMoment(m: Moment): void;
   /** every frame: how deep, and the box Pinch's 2D drawing would be in */
@@ -41,7 +43,7 @@ const NEAR = { x: 2.7, y: 3.1 };
 const WAIT = 200;
 const IDLE = 4000;
 
-export async function mountHero({ host, stage, surface, tagline, forms, light, intro, onMoment, onFrame, onLost }: Options) {
+export async function mountHero({ host, stage, surface, tagline, forms, light, by, intro, onMoment, onFrame, onLost }: Options) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -233,7 +235,7 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
     onLost();
   };
 
-  await hero.ready();
+  await hero.ready(by);
   if (!intro) hero.skip();
   measure();
   draw(0);

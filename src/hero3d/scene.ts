@@ -268,7 +268,7 @@ export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { wid
     render: () => renderer.render(scene, camera),
     /** compiled, uploaded and drawn once with everything in it, so that
      *  nothing is left to do for the first time half way through the intro */
-    async ready() {
+    async ready(by: number) {
       await renderer.compileAsync(scene, camera);
       const hidden: THREE.Object3D[] = [];
       scene.traverse((o) => {
@@ -278,10 +278,11 @@ export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { wid
       renderer.render(scene, camera);
       for (const o of hidden) o.visible = false;
       /* the card does all that in its own time. Start before it has finished
-         and the intro stands still for a quarter of a second */
+         and the intro stands still for a quarter of a second. That is worth
+         waiting for only while there is time: a stutter beats no 3D at all */
       const done = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
       context.flush();
-      while (done && !context.isContextLost() && context.getSyncParameter(done, context.SYNC_STATUS) !== context.SIGNALED) await new Promise((r) => setTimeout(r, 8));
+      while (done && performance.now() < by && !context.isContextLost() && context.getSyncParameter(done, context.SYNC_STATUS) !== context.SIGNALED) await new Promise((r) => setTimeout(r, 8));
       context.deleteSync(done);
     },
     resize,

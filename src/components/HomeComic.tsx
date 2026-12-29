@@ -34,6 +34,10 @@ const FRICTION = issue("friction");
 const HEADROOM = issue("headroom");
 const BUMPER = issue("bumper");
 
+/* the hero has first call on the connection. React 18 only passes this one on
+   in lower case, and its types only know it in camel */
+const LATER = { fetchpriority: "low" };
+
 export function HomeComic() {
   useEffect(() => {
     document.title = "Jay Harwani, product designer who codes";
@@ -72,7 +76,7 @@ export function HomeComic() {
             </Panel>
             <Panel say={FRICTION.panels[2].replace("Twenty-five dots lit at the end: the", "What is left: twenty-five")} cut="left" tone="sun" out={<Finder />}>
               <figure className="cx-browser">
-                <img src="/comic/friction.webp" width="1100" height="759" decoding="async" fetchPriority="low" alt="Friction's index of twenty-five recurring problems." />
+                <img src="/comic/friction.webp" width="1100" height="759" decoding="async" {...LATER} alt="Friction's index of twenty-five recurring problems." />
               </figure>
             </Panel>
           </Page>
@@ -84,7 +88,7 @@ export function HomeComic() {
             </Panel>
             <Panel say={HEADROOM.panels[2]} cut="left" tone="sky">
               <div className="cx-phone cx-phone-solo">
-                <img src="/comic/headroom.webp" width="446" height="750" decoding="async" fetchPriority="low" alt="Headroom showing 1,730 dollars safe to spend, 87 a day." />
+                <img src="/comic/headroom.webp" width="446" height="750" decoding="async" {...LATER} alt="Headroom showing 1,730 dollars safe to spend, 87 a day." />
               </div>
             </Panel>
           </Page>
