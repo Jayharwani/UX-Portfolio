@@ -18,6 +18,12 @@ export interface Photo {
 }
 const SPAN = 0.76;
 
+function sheet(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  return [canvas, canvas.getContext("2d")!];
+}
+
 export function takePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, toy: THREE.Object3D[], px: number): Photo {
   const { width, height } = renderer.domElement;
   const dpr = renderer.getPixelRatio();
@@ -86,15 +92,27 @@ export function takePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, toy
   const [w, h] = [(seen.max.x - seen.min.x) / 2, (seen.max.y - seen.min.y) / 2];
   const whole = Math.max(w, h) / SPAN;
   const out = Math.round(whole * side);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = out;
-  const c = canvas.getContext("2d")!;
-  c.shadowColor = `${T.ink}40`;
-  c.shadowBlur = out * 0.045;
-  c.shadowOffsetY = out * 0.05;
   const left = ((seen.min.x + seen.max.x) / 4 + 0.5 - whole / 2) * side;
   const top = (0.5 - (seen.min.y + seen.max.y) / 4 - whole / 2) * side;
   /* the corner that was drawn in is the bottom left one */
-  c.drawImage(renderer.domElement, 0, height - side, side, side, -left, -top, side, side);
+  const toyOn = (c: CanvasRenderingContext2D, k: number) => c.drawImage(renderer.domElement, 0, height - side, side, side, -left * k, -top * k, side * k, side * k);
+
+  /* its shadow is its own outline, halved until it is a blur and then doubled
+     again. The canvas has a blur of its own, and it stops the page for a third
+     of a second the first time it is used */
+  let [soft, s] = sheet(256);
+  toyOn(s, 256 / out);
+  for (const size of [128, 64, 32, 64, 128]) {
+    const [next, n] = sheet(size);
+    n.drawImage(soft, 0, 0, size, size);
+    [soft, s] = [next, n];
+  }
+  s.globalCompositeOperation = "source-in";
+  s.fillStyle = `${T.ink}48`;
+  s.fillRect(0, 0, 128, 128);
+
+  const [canvas, c] = sheet(out);
+  c.drawImage(soft, 0, out * 0.05, out, out);
+  toyOn(c, 1);
   return { canvas, wide: w / whole, high: h / whole };
 }
