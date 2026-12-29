@@ -69,12 +69,19 @@ export function makeRooms(rooms: Record<Key, Room>, at: Places, q: Fine, light: 
   const away: Record<Key, number> = { J: 0, A: 0, Y: 0, dot: 0 };
   const o = new THREE.Object3D();
 
+  /** the name jumps when somebody lands on the end of it: the Y, then the A,
+   *  then the J */
+  const hop = (k: Key, clock: number) => {
+    const since = clock - TIME.land - 0.38 - (at.dot[0] - at[k][0]) * 0.016;
+    return since > 0 && k !== "dot" ? Math.abs(Math.sin(since * 13)) * Math.exp(-since * 6.5) * 0.3 : 0;
+  };
+
   function step({ t, dt, intro, clock, pick, look, wantNight }: Now) {
     for (const k of KEYS) {
       pull[k] = near(pull[k], +(pick === k), 9, dt);
       away[k] = near(away[k], +(!!pick && pick !== k), 7, dt);
       const [x, y] = at[k];
-      letters[k].position.set(x, y + pull[k] * 0.12, pull[k] * 1.25 - away[k] * 0.8);
+      letters[k].position.set(x, y + pull[k] * 0.12 + (intro ? hop(k, clock) : 0), pull[k] * 1.25 - away[k] * 0.8);
       letters[k].rotation.y = -pull[k] * 0.05 * Math.sign(x + LETTERS[k].wide / 2) + look.x * 0.02;
     }
     /** how much a room is being looked at */

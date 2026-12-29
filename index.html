@@ -69,6 +69,21 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- THE FIRST THING ANYBODY SEES, before the site's own code has arrived: the
+         light switch the intro opens on, or plain daylight on a later visit.
+         It asks what can3D() and wantsIntro() in visit.ts ask, and draws what
+         Boot.tsx draws, and that takes its place without anything moving. -->
+    <script>
+      if (location.pathname === "/") {
+        var night = window.WebGL2RenderingContext && window.Worker && !(navigator.connection || {}).saveData && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        try { night = night && !sessionStorage.getItem("cx-intro"); } catch (e) {}
+        var near = 1 / (Math.min(1, innerWidth / Math.max(330, innerHeight)) * 0.45 + 0.55);
+        var pill = "calc(max(100svh, 330px) * " + (2.857 / (2.9 * near + 0.85)).toFixed(4) + ")";
+        document.getElementById("root").innerHTML =
+          '<div style="position:relative;overflow:hidden;height:max(100svh,330px);background:' + (night ? "#1B2152" : "#FFC93C") + '">' +
+          (night ? '<div class="cx-boot" style="--pill:' + pill + '"></div>' : "") + "</div>";
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

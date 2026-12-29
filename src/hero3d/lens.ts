@@ -25,8 +25,10 @@ export function makeLens(tall: boolean, at: Places) {
     const back = Math.max((tall ? 9.6 : 17.4) / 2 / slope / camera.aspect, (tall ? 15.5 : 9.8) / 2 / slope);
     /* a narrow window stands further off in the close-ups, to get the toy in */
     const off = 1 / (clamp01(camera.aspect) * 0.45 + 0.55);
+    /** at least this far, and far enough back for this much to fit across */
+    const far = (z: number, across: number) => Math.max(z, across / 2 / Math.tan((17 * Math.PI) / 180) / camera.aspect);
     rest = tall ? [V(-1.2, 6.6, back), V(0, 5.35)] : [V(-2.2, 4.4, back), V(0, 2.55)];
-    path = rail(TIME.stops, [spot("J", 2.6, 3.05, 2.9 * off), spot("J", 0.7, 1.6, 3.5 * off), spot("A", 1.5, 2.45, 4 * off), spot("Y", 1.3, 3.35, 4.1 * off), spot("dot", 0.6, 1.75, 3.9 * off), rest[0]]);
+    path = rail(TIME.stops, [spot("J", 2.6, 3.05, 2.9 * off), spot("J", 0.7, 1.6, far(3.5, 2.5)), spot("A", 1.5, 2.45, far(4, 2.5)), spot("Y", 1.3, 3.35, far(4.1, 2.7)), spot("dot", 0.6, 1.75, far(3.9, 2.3)), rest[0]]);
     gaze = rail(TIME.stops, [spot("J", 2.6, 3, -0.35), spot("J", 1.55, 0.95, 0.4), spot("A", 2.1, 2.85, 0.6), spot("Y", 2.15, 2.75, 0.4), spot("dot", 1.05, 1.2, 0.1), rest[1]]);
   };
 

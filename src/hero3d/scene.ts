@@ -8,7 +8,8 @@ import { DEPTH, KEYS, LETTERS, type Key } from "./letters";
 import type { Made } from "./make.worker";
 import { TIME, clamp01, lerp, near, smooth, span, type Now } from "./motion";
 import { makeRooms } from "./rooms";
-import { pencil, shelf, type Fine } from "./toys";
+import { makeScribe } from "./scribe";
+import { shelf, type Fine } from "./toys";
 
 /** everything on the stage that can be chosen */
 export type Thing = Key | "switch" | "pinch";
@@ -58,20 +59,14 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   /* and the same soft dark inside the rooms, under what stands in them */
   under(letters.J, 1.62, 0.2, 0.55, 1.6, 1.7);
   under(letters.Y, 2.05, 0.2, 0.25, 2, 1.6);
-  const post = pencil(tall ? 4.05 : 3.1, q);
+  const scribe = makeScribe(tall, at, q);
   if (tall) {
-    post.position.set(3.95, 0, 0.2);
     under(scene, 3.95, 0, 0.2, 1, 1);
     const plank = shelf();
     plank.position.y = 5.5;
     scene.add(plank);
-  } else {
-    post.position.set(at.J[0] - 0.62, 0.02, 1);
-    post.rotation.set(-0.2, 0.2, -0.17);
-    under(scene, at.J[0] - 0.55, 0, 1, 1.2, 1);
-  }
-  const lean = post.position.clone();
-  scene.add(post, guard.jet);
+  } else under(scene, at.J[0] - 0.55, 0, 1, 1.2, 1);
+  scene.add(scribe.post, guard.jet);
   under(scene, at.dot[0] + 1, 0, 1.2, 2.4, 1.6);
 
   const lens = makeLens(tall, at);
@@ -91,6 +86,8 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     night: 1,
     wantNight: false,
     power: { J: 0, A: 0, Y: 0, dot: 0 },
+    wrote: 0,
+    wide: 0,
     pick: null,
     look: { x: 0, y: 0 },
     dive: 0,
@@ -112,6 +109,10 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     if (now.intro) now.night = clamp01(1 - smooth(span(c, ...TIME.dawn)));
     else now.night = Math.abs(now.night - want) < 0.002 ? want : near(now.night, want, 4.5, dt);
   }
+  const spot = new THREE.Vector3();
+  /** the words stand on top of the J, wherever that has got to */
+  const greeting = new THREE.Vector3();
+  const above = new THREE.Vector3(0.6, 5.2, DEPTH / 2);
   function step(t: number, delta: number) {
     now.t = t;
     now.dt = clamp01(delta * 30) / 30;
@@ -123,13 +124,12 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     lamps.step(now);
     flood(now);
     rooms.step(now);
-    /* it is leaning on the J, so it goes where the J goes */
-    if (!tall) post.position.copy(lean).add(rooms.moved("J"));
+    greeting.copy(letters.J.position).add(above);
+    scribe.step(now, rooms.moved("J"), greeting);
     guard.step(now);
     lens.step(now);
   }
 
-  const spot = new THREE.Vector3();
   /** where a point in the world is on the page, in CSS pixels */
   const toScreen = (x: number, y: number, z = DEPTH / 2): [number, number] => {
     spot.set(x, y, z).project(camera);
@@ -153,18 +153,16 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     fit,
     skip,
     toScreen,
-    /** where the greeting stands: on top of the J, wherever that has got to */
-    greeting() {
-      const { x, y, z } = letters.J.position;
-      return toScreen(x + 0.6, y + 5.2, z + DEPTH / 2);
-    },
-    /** the free space above the J in the finished picture. Taken from there
-     *  and not from this frame, or the greeting would change size with the mouse */
+    greeting: () => toScreen(greeting.x, greeting.y, greeting.z),
+    /** the free space above the J in the finished picture, and the size of a
+     *  unit up there. Taken from that picture and not from this frame, or the
+     *  greeting would change size with the mouse */
     air() {
       lens.settle();
-      const [, y] = toScreen(at.J[0] + 0.6, at.J[1] + 5.2);
+      const [x, y] = toScreen(at.J[0] + 0.6, at.J[1] + 5.2);
+      const [x1] = toScreen(at.J[0] + 1.6, at.J[1] + 5.2);
       lens.step(now);
-      return y;
+      return { high: y, unit: x1 - x };
     },
     render() {
       /* no sun, no shadows: nothing to draw them for */

@@ -75,6 +75,8 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   let dark: boolean | null = null;
   let room = "";
   let deep = -1;
+  let wrote = -1;
+  let writing = false;
   /** 0 to 1 on the way into a letter that was chosen, and how it was chosen */
   let opening = 0;
   let byKeyboard = false;
@@ -98,7 +100,9 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   };
   /** taken with the camera at rest: on the way in they are other sizes */
   const measure = () => {
-    stage.style.setProperty("--air", `${Math.round(hero.air())}px`);
+    const air = hero.air();
+    stage.style.setProperty("--air", `${Math.round(air.high)}px`);
+    hero.now.wide = hello.offsetWidth / air.unit;
     for (const [what, el] of spots) {
       const box = hero.outline(what);
       el.style.width = `${box.wide.toFixed(1)}px`;
@@ -115,6 +119,8 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
       stage.style.setProperty("--dive", (deep = now.dive).toFixed(4));
       stage.toggleAttribute("data-deep", deep > 0);
     }
+    if (now.wrote !== wrote) hello.style.setProperty("--wrote", (wrote = now.wrote).toFixed(3));
+    if (now.intro !== writing) stage.toggleAttribute("data-writing", (writing = now.intro));
     if (now.into !== room) stage.dataset.room = room = now.into;
   };
   const draw = (dt: number) => {
@@ -249,7 +255,9 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     onLost();
   };
 
+  let gone = false;
   const dispose = () => {
+    gone = true;
     gsap.ticker.remove(tick);
     seen.disconnect();
     size.disconnect();
@@ -260,6 +268,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     stage.style.removeProperty("--dive");
     stage.removeAttribute("data-deep");
     stage.removeAttribute("data-opening");
+    stage.removeAttribute("data-writing");
     hero.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
@@ -272,8 +281,10 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     hero.skip();
     settle();
     draw(0);
-    measure();
   }
+  measure();
+  /* the words are another length once they are in their own lettering */
+  void document.fonts.load("1em Shrikhand").then(() => gone || measure());
 
   return {
     start() {

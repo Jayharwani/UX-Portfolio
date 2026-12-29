@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Hero3D } from "../../hero3d/Hero3D";
+import { Boot } from "./Boot";
 import { Film } from "./Film";
 import { HeroStill } from "./HeroStill";
 import { projectOf, type Letter } from "./whose";
@@ -18,9 +19,9 @@ import { can3D, wantsIntro } from "./visit";
    and the first page is the colour of the room it ends up in.
    -------------------------------------------------------------------------- */
 
-/** wait: nothing yet. late: still nothing, so the words are here first.
- *  film: the intro is flying. ready: it is yours */
-type Act = "wait" | "late" | "film" | "ready";
+/** wait: only the switch, until the scene is built. film: the intro is flying.
+ *  ready: it is yours */
+type Act = "wait" | "film" | "ready";
 
 export function Hero() {
   const surface = useRef<HTMLDivElement>(null);
@@ -44,9 +45,7 @@ export function Hero() {
       <div className="cx-stage" ref={stage} data-hero={deep ? "3d" : "still"} data-act={act} data-sky={night ? "night" : "day"}>
         <h1 className="cx-sr">Hi, I’m Jay. Product designer who codes.</h1>
         {deep ? <Hero3D surface={surface} stage={stage} intro={intro} night={night} onAct={setAct} onNight={setNight} onPick={setPicked} onFail={flatten} /> : <HeroStill stage={stage} />}
-        <p className="cx-late" aria-hidden="true">
-          Hi, I’m Jay
-        </p>
+        {intro && act !== "ready" ? <Boot off={act === "film"} /> : null}
         <div className="cx-deck">
           <p className="cx-about cx-ui" key={picked}>
             {project ? (

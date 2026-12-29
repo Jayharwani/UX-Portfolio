@@ -88,6 +88,14 @@ for (const [, k, v] of hero) {
 }
 if (!hero.length) problems.push("could not find TOKENS in src/hero3d/paint.ts");
 
+/* and the switch that is on screen before comic.css is brings its own two */
+const boot = [...readFileSync("src/styles/boot.css", "utf8").matchAll(/--boot-([a-z]+):\s*(#[0-9a-fA-F]{6})/g)];
+for (const [, k, v] of boot) {
+  const m = comic.match(new RegExp(`--${k}:\\s*(#[0-9a-fA-F]{6})`));
+  if (m?.[1].toLowerCase() !== v.toLowerCase()) problems.push(`--boot-${k} is ${v} in boot.css and --${k} is ${m?.[1]} in comic.css`);
+}
+if (!boot.length) problems.push("could not find the switch's colours in src/styles/boot.css");
+
 if (problems.length) {
   console.error(`Token check FAILED:\n  ${problems.join("\n  ")}`);
   process.exit(1);

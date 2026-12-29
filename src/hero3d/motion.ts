@@ -7,12 +7,14 @@ import type { Key } from "./letters";
 export const TIME = {
   flip: 0.35,
   stops: [0.5, 1.05, 1.6, 2.15, 2.65, 3.75],
-  lights: { J: 0.45, A: 1.15, Y: 1.7, dot: 2.2 } as Record<Key, number>,
-  dawn: [3.15, 4.3],
-  land: 3.5,
-  /** when the words come in */
-  words: 3.75,
-  end: 4.6,
+  /** a room lights up as the camera gets there, or nobody would see it */
+  lights: { J: 0.45, A: 1.4, Y: 1.95, dot: 2.45 } as Record<Key, number>,
+  dawn: [3, 4],
+  land: 3.35,
+  /** when the words come in, all but the greeting: the pencil writes that */
+  words: 3.6,
+  write: [3.8, 4.5],
+  end: 5,
 } as const;
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -58,6 +60,9 @@ export interface Now {
   wantNight: boolean;
   /** how brightly each room is lit */
   power: Record<Key, number>;
+  /** how much of the greeting is written, and how long it is, in units */
+  wrote: number;
+  wide: number;
   /** the letter being pointed at */
   pick: Key | null;
   /** where the pointer is, -1 to 1, eased */

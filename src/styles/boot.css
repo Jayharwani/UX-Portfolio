@@ -1,0 +1,33 @@
+/* The light switch, before there is anything to draw it with: the first frame
+   of the intro, flat, from the first thing the browser paints until the scene
+   is there to take over from it. This is ahead of the homepage's own styles,
+   so it brings the two colours it is mixed from; check-tokens.mjs compares
+   them with the ones in comic.css. */
+.cx-boot {
+  --boot-ink: #141833;
+  --boot-red: #ff5d3d;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  height: var(--pill);
+  aspect-ratio: 0.538;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: calc(var(--pill) * 0.045) solid color-mix(in srgb, var(--boot-ink) 45%, black);
+  border-radius: 99vh;
+  background: radial-gradient(circle at 50% 16%, rgb(255 255 255 / 0.16), transparent 9%) color-mix(in srgb, var(--boot-ink) 81%, white);
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.cx-boot::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  bottom: -0.4%;
+  width: 92%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.2), transparent 7%) color-mix(in srgb, var(--boot-red) 31%, black);
+}
+.cx-boot[data-off] { opacity: 0; }

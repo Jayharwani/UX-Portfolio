@@ -17,8 +17,6 @@ import type { Thing } from "./scene";
    is reading.
    -------------------------------------------------------------------------- */
 
-/** after this the words come in by themselves, so nobody looks at nothing */
-const LATE = 600;
 const READY_BY = 2000;
 
 interface Props {
@@ -27,7 +25,7 @@ interface Props {
   stage: RefObject<HTMLDivElement | null>;
   intro: boolean;
   night: boolean;
-  onAct(act: "late" | "film" | "ready"): void;
+  onAct(act: "film" | "ready"): void;
   onNight(night: boolean): void;
   onPick(key: Letter | null): void;
   onFail(): void;
@@ -50,7 +48,6 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
       onFail();
     };
     const by = performance.now() + READY_BY - 200;
-    const late = window.setTimeout(() => intro && onAct("late"), LATE);
     const never = window.setTimeout(fail, READY_BY);
 
     const mount = async () => {
@@ -75,7 +72,6 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
       });
       if (over) return mounted.dispose();
       hero = mounted;
-      window.clearTimeout(late);
       window.clearTimeout(never);
       if (intro) introPlayed();
       setUp(true);
@@ -85,7 +81,6 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
 
     return () => {
       over = true;
-      window.clearTimeout(late);
       window.clearTimeout(never);
       hero?.dispose();
     };
@@ -100,7 +95,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
   return (
     <>
       <div className="cx-world" ref={host} data-up={up ? "" : undefined} />
-      <p className="cx-hi cx-ui" ref={hello} aria-hidden="true">
+      <p className="cx-hi" ref={hello} aria-hidden="true">
         Hi, I’m
       </p>
       <div className="cx-spots" hidden={!up}>
