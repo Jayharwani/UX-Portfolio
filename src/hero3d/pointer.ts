@@ -13,6 +13,8 @@ import type { HeroScene, Thing } from "./scene";
 interface Parts {
   stage: HTMLElement;
   canvas: HTMLCanvasElement;
+  /** nothing moves, so there is no loop to ask once a frame */
+  still: boolean;
   scene(): HeroScene;
   onPick(key: Key | null): void;
   onUse(what: Thing, byKeyboard: boolean): void;
@@ -20,7 +22,7 @@ interface Parts {
 /** the switch is in the J, and Pinch is on the full stop */
 const letterOf = (what: Thing | null): Key | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what);
 
-export function watchPointer({ stage, canvas, scene, onPick, onUse }: Parts) {
+export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Parts) {
   const ray = new THREE.Raycaster();
   const at = new THREE.Vector2();
   /** where the pointer is, -1 to 1 */
@@ -40,7 +42,9 @@ export function watchPointer({ stage, canvas, scene, onPick, onUse }: Parts) {
   const elsewhere = (e: Event) => (e.target as Element).closest("a, button:not([data-spot]), dialog");
 
   const move = (e: PointerEvent) => {
-    if (e.pointerType !== "touch" && !elsewhere(e)) last = e;
+    if (e.pointerType === "touch" || elsewhere(e)) return;
+    last = e;
+    if (still) follow(true);
   };
   const leave = () => {
     last = null;
@@ -61,6 +65,17 @@ export function watchPointer({ stage, canvas, scene, onPick, onUse }: Parts) {
   };
   const blur = () => onPick(null);
 
+  /** once a frame. `listening` is false while there is nothing to point at */
+  function follow(listening: boolean) {
+    if (last && listening) {
+      const what = under(last);
+      [look.x, look.y] = [at.x, at.y];
+      onPick(letterOf(what));
+      canvas.style.cursor = what ? "pointer" : "";
+    }
+    last = null;
+  }
+
   stage.addEventListener("click", click);
   stage.addEventListener("focusin", focus);
   stage.addEventListener("focusout", blur);
@@ -69,16 +84,7 @@ export function watchPointer({ stage, canvas, scene, onPick, onUse }: Parts) {
   return {
     look,
     spend: (e: Event) => void (spent = e),
-    /** once a frame. `listening` is false while there is nothing to point at */
-    follow(listening: boolean) {
-      if (last && listening) {
-        const what = under(last);
-        [look.x, look.y] = [at.x, at.y];
-        onPick(letterOf(what));
-        canvas.style.cursor = what ? "pointer" : "";
-      }
-      last = null;
-    },
+    follow,
     stop() {
       stage.removeEventListener("click", click);
       stage.removeEventListener("focusin", focus);

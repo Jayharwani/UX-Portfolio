@@ -277,7 +277,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   return {
     start() {
       canvas.addEventListener("webglcontextlost", lost);
-      pointer = watchPointer({ stage, canvas, scene: () => hero, onPick: pick, onUse: use });
+      pointer = watchPointer({ stage, canvas, still, scene: () => hero, onPick: pick, onUse: use });
       size.observe(canvas);
       draw(0);
       if (still) return;
