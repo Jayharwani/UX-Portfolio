@@ -1,15 +1,8 @@
 /* The dependency list is a design decision, so it gets a guard.
  *
- * the runtime dependencies are these nine and no more without
- * asking, and that react, react-dom, react-router, three and gsap are frozen
- * because a major on any of them rewrites either every route or the whole
- * render path. That rule was previously enforced by check-home-scope.mjs,
- * which also carried an allowlist of homepage files from the Print Run era:
- * by the time the Resolve homepage existed the allowlist called
- * ResolveField.tsx and pointField.ts "outside the homepage" and the script
- * failed on every run, which is the same as having no guard at all.
- *
- * This keeps the half that is still true.
+ * The runtime dependencies are these nine and no more without asking, and
+ * react, react-dom, react-router, three and gsap are frozen because a major on
+ * any of them rewrites either every route or the whole render path.
  *
  *   node scripts/check-deps.mjs
  */

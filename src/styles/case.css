@@ -240,9 +240,6 @@
   margin: 0 auto;
   padding: 0 var(--gut);
 }
-.cs .cs-narrow {
-  max-width: var(--measure);
-}
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE SHARED SURFACE — rewritten after /impeccable bolder.
@@ -581,14 +578,6 @@
   color: var(--ink-3);
   line-height: 1.6;
 }
-
-/* ── panels and figures ── */
-.cs .cs-panel {
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: var(--panel);
-  padding: clamp(20px, 3vw, 30px);
-}
 .cs .cs-cap {
   margin-top: 16px;
   font-family: "Geist Mono", ui-monospace, monospace;
@@ -613,15 +602,6 @@
     margin-right: calc(var(--gut) * -1);
   }
 }
-
-/* ── the 3D slab ── */
-.cs .cs-slab { perspective: 1500px; }
-.cs .cs-slab > * {
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transform-style: preserve-3d;
-  transition: transform 0.5s var(--ease);
-}
-.cs .cs-lift { transform: translateZ(40px); }
 
 /* ── buttons ──
    Square, not pill. The pill is the SaaS default and this page is a
@@ -726,7 +706,6 @@
   .cs .cs-grain { animation: none; }
   .cs .cs-nav .live i { animation: none; opacity: 1; }
   .cs .cs-rv { opacity: 1; transform: none; transition: none; }
-  .cs .cs-slab > * { transform: none; }
   .cs .cs-mark { position: relative; top: auto; }
 }
 
@@ -742,199 +721,9 @@
   initial-value: 0;
 }
 
-.cs .hr-herofoot { margin-top: clamp(38px, 6vh, 64px); }
-
-/* ── the runway ── */
-.cs .hr-runway {
-  margin: clamp(42px, 7vh, 78px) 0 8px;
-  padding: clamp(24px, 4vw, 40px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--panel);
-}
-/* Label over value, not label-then-value-at-the-far-right. On a wide screen
-   space-between put nearly a thousand pixels between "SAFE TO SPEND" and the
-   number it names, and a label that far from its value stops being a label. */
-.cs .hr-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-.cs .hr-row .hint {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-  opacity: 0.7;
-}
-.cs .hr-row .lbl {
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-}
-.cs .hr-row .val {
-  font-size: 15px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.cs .hr-row.out {
-  margin-top: 30px;
-  padding-top: 26px;
-  border-top: 1px solid var(--line);
-}
-.cs .hr-row.out .lbl { color: var(--accent); }
-.cs .hr-row .val.big {
-  font-size: clamp(2.4rem, 7vw, 4.4rem);
-  font-weight: 200;
-  letter-spacing: -0.05em;
-  line-height: 0.9;
-  color: var(--paper);
-  transition: text-shadow 0.8s var(--ease);
-}
-.cs .hr-row.out.settled .val.big {
-  text-shadow: 0 0 34px color-mix(in oklab, var(--accent) 45%, transparent);
-}
-
-/* The bar is the balance; the bills slide across it from the right, eating it.
-   Width is driven straight off the scene's progress, so the reader's scroll is
-   doing the subtraction. */
-.cs .hr-bar {
-  position: relative;
-  height: 44px;
-  margin-top: 16px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: rgba(238, 241, 245, 0.05);
-}
-.cs .hr-bar .base {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--accent) 34%, transparent),
-    color-mix(in oklab, var(--accent) 14%, transparent)
-  );
-}
-.cs .hr-bar .bills {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  /* 770 of 2500 is 30.8% of the bar */
-  width: calc(30.8% * clamp(0, (var(--p) - 0.28) * 2.95, 1));
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(5, 7, 12, 0.92) 0 7px,
-    rgba(5, 7, 12, 0.74) 7px 14px
-  );
-  border-left: 1px solid var(--line-2);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 14px;
-  overflow: hidden;
-}
-.cs .hr-bar .bills span {
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
-  white-space: nowrap;
-  opacity: clamp(0, (var(--p) - 0.42) * 6, 1);
-}
-.cs .hr-note {
-  margin-top: 14px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-}
-
-/* ── the three screens ── */
-.cs .hr-screens {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: clamp(26px, 4vw, 52px);
-  margin-top: 46px;
-}
-.cs .hr-screens figure { margin: 0; }
-.cs .hr-screens figcaption { margin-top: 24px; }
-.cs .hr-screens figcaption p { font-size: 14px; margin: 0; }
-
-.cs .hr-phone { border-radius: 22px; }
-.cs .hr-phone > div {
-  border-radius: 22px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  padding: 10px;
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
-}
-.cs .hr-phone img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-}
-
-.cs .hr-refusals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  margin-top: 46px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-}
-.cs .hr-refusals span { display: inline-flex; align-items: center; gap: 9px; }
-.cs .hr-refusals span::before {
-  content: "";
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-/* ── the six versions ──
-   A typographic index rather than a carousel. Five of these were thrown away;
-   they are lessons, and a lesson does not need a screenshot to land. */
-.cs .hr-versions {
-  margin-top: 40px;
-  border-top: 1px solid var(--line);
-}
-.cs .hr-version {
-  display: grid;
-  grid-template-columns: 46px 1fr;
-  gap: 0 20px;
-  padding: 26px 0;
-  border-bottom: 1px solid var(--line);
-  transition: background 0.4s var(--ease);
-}
-.cs .hr-version:hover { background: rgba(238, 241, 245, 0.02); }
-.cs .hr-version .n {
-  font-size: 10.5px;
-  color: var(--ink-3);
-  padding-top: 5px;
-  transition: color 0.35s var(--ease);
-}
-.cs .hr-version:hover .n { color: var(--accent); }
-.cs .hr-version h3 { margin: 0 0 6px; }
-.cs .hr-version p { margin: 0; font-size: 14px; max-width: 54ch; }
-/* the sixth is the one that shipped */
-.cs .hr-version:last-child h3 { color: var(--accent); }
-
-@media (max-width: 560px) {
-  .cs .hr-version { grid-template-columns: 1fr; gap: 6px; }
-  .cs .hr-version .n { padding-top: 0; }
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
    SIGNAL — cyan. The live embed, the coverage gap, the numbered lists.
    ══════════════════════════════════════════════════════════════════════════ */
-
-.cs .sg-meta {
-  margin-top: 30px;
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  color: var(--ink-3);
-}
 
 /* ── the product, running ──
    An app window rather than a bare iframe, so it reads as a thing that exists
@@ -992,161 +781,6 @@
   border: 0;
 }
 
-/* ── the coverage gap ── */
-.cs .sg-gap {
-  margin: clamp(38px, 6vh, 64px) 0 0;
-  padding: clamp(20px, 3vw, 34px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--panel);
-}
-.cs .sg-gap svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.cs .sg-gap .sg-link {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 0.5;
-  stroke-dasharray: 40;
-  stroke-dashoffset: calc(40 - 40 * clamp(0, (var(--p) - 0.24) * 4, 1));
-  opacity: 0.5;
-}
-/* the leg the incumbents drop arrives late, and dashed, because it is the
-   one being argued about */
-.cs .sg-gap .sg-link.b {
-  stroke-dasharray: 2.4 2.4;
-  stroke-dashoffset: 0;
-  opacity: clamp(0, (var(--p) - 0.52) * 5, 0.85);
-}
-
-.cs .sg-gap .sg-node {
-  --k: clamp(0, (var(--p) - var(--at)) * 6, 1);
-  opacity: var(--k);
-}
-.cs .sg-gap .sg-node .dot {
-  fill: var(--accent);
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(var(--k));
-}
-.cs .sg-gap .sg-node .halo {
-  fill: color-mix(in oklab, var(--accent) 13%, transparent);
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(var(--k));
-}
-.cs .sg-gap .sg-node text {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 2.9px;
-  letter-spacing: 0.14em;
-  fill: var(--ink-2);
-}
-.cs .sg-gap .sg-node.late .dot { fill: var(--paper); }
-.cs .sg-gap .sg-node.late text { fill: var(--paper); }
-
-.cs .sg-gap-cap {
-  margin-top: 22px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-}
-.cs .sg-gap-cap span { color: var(--ink-3); }
-.cs .sg-gap-cap b {
-  color: var(--accent);
-  font-weight: 400;
-  opacity: clamp(0, (var(--p) - 0.72) * 6, 1);
-}
-
-/* ── numbered lists ── */
-.cs .sg-list {
-  list-style: none;
-  margin: 40px 0 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-.cs .sg-list li {
-  display: grid;
-  grid-template-columns: 46px 1fr;
-  gap: 0 20px;
-  padding: 28px 0;
-  border-bottom: 1px solid var(--line);
-  transition: background 0.4s var(--ease);
-}
-.cs .sg-list li:hover { background: rgba(238, 241, 245, 0.02); }
-.cs .sg-list .n {
-  font-size: 10.5px;
-  color: var(--ink-3);
-  padding-top: 5px;
-  transition: color 0.35s var(--ease);
-}
-.cs .sg-list li:hover .n { color: var(--accent); }
-.cs .sg-list h3 { margin: 0 0 8px; }
-.cs .sg-list p { margin: 0; font-size: 14.5px; }
-
-@media (max-width: 560px) {
-  .cs .sg-list li { grid-template-columns: 1fr; gap: 6px; }
-  .cs .sg-list .n { padding-top: 0; }
-}
-
-/* ── the fit legend ── */
-.cs .sg-legend {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  margin-top: 34px;
-}
-.cs .sg-legend .lbl {
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  color: var(--ink-3);
-}
-.cs .sg-legend .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: var(--ink-2);
-}
-.cs .sg-legend .chip i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-.cs .sg-legend .open i { background: var(--accent); box-shadow: 0 0 9px var(--accent); }
-.cs .sg-legend .tight i { background: #e9c58b; }
-.cs .sg-legend .conflict i { background: rgba(238, 241, 245, 0.28); }
-
-/* ── stack ── */
-.cs .sg-stack {
-  list-style: none;
-  margin: 34px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.cs .sg-stack li {
-  padding: 9px 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--ink-2);
-  transition: border-color 0.35s var(--ease), color 0.35s var(--ease);
-}
-.cs .sg-stack li:hover { border-color: var(--accent); color: var(--paper); }
-
 /* ══════════════════════════════════════════════════════════════════════════
    BUMPER — gold. The sprint, the matrix, the tradeoffs, and the pause.
    ══════════════════════════════════════════════════════════════════════════ */
@@ -1189,27 +823,6 @@
   font-size: 15px;
   color: var(--paper);
 }
-
-/* ── research insights ── */
-.cs .bp-insights {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-  margin-top: 26px;
-}
-.cs .bp-insights > div {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 24px 22px;
-  background: var(--panel);
-}
-.cs .bp-insights .k {
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  color: var(--accent);
-}
-.cs .bp-insights h3 { margin: 14px 0 10px; }
-.cs .bp-insights p { font-size: 14px; margin: 0; }
 
 /* ── the competitive matrix ── */
 .cs .bp-table-wrap {
@@ -1459,67 +1072,15 @@
   }
 }
 
-/* ── Headroom: one lead phone, two supports ── */
-.cs .hr-screens {
-  display: grid;
-  gap: clamp(26px, 4vw, 54px);
-  margin-top: clamp(38px, 6vh, 64px);
-  align-items: start;
-}
-@media (min-width: 760px) {
-  .cs .hr-screens {
-    grid-template-columns: 1.45fr 1fr 1fr;
-  }
-  /* the supports sit low, so the row has a diagonal rather than a baseline */
-  .cs .hr-screens figure:nth-child(2) { margin-top: clamp(30px, 6vw, 72px); }
-  .cs .hr-screens figure:nth-child(3) { margin-top: clamp(60px, 11vw, 140px); }
-}
-.cs .hr-phone > div {
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  padding: 8px;
-  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6);
-}
-.cs .hr-phone img { border-radius: 2px; }
-.cs .hr-screens figcaption { margin-top: 22px; }
-.cs .hr-screens figcaption p { font-size: 13.5px; margin: 0; }
-
-.cs .hr-refusals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 30px;
-  margin-top: clamp(40px, 6vh, 64px);
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  color: var(--ink-3);
-}
-
 
 /* ── squared corners throughout ──
    The 14-16px radius everywhere was the soft SaaS default. A 2-4px radius
    reads as a specification sheet, which is what these pages are. */
-.cs .hr-runway,
-.cs .sg-gap,
 .cs .sg-embed,
 .cs .bp-table-wrap,
-.cs .bp-sprint,
-.cs .cs-figure { border-radius: 3px; }
+.cs .bp-sprint { border-radius: 3px; }
 .cs .bp-pause .panel { border-radius: 4px; }
-.cs .sg-stack li,
-.cs .sg-legend .chip,
 .cs .bp-pause .btn { border-radius: 2px; }
-
-/* the mono chips lose their pill shape and gain tracking */
-.cs .sg-stack li,
-.cs .sg-legend .chip {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-}
 
 /* ── the six-week sprint, as a measured bar ── */
 .cs .bp-sprint {
@@ -1644,20 +1205,6 @@
   font-size: 14px;
   max-width: 62ch;
 }
-
-/* ── Headroom: which of the six were binned ── */
-.cs .hr-versions .status {
-  display: inline-block;
-  margin-top: 7px;
-  font-size: 8.5px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  color: var(--ink-3);
-}
-.cs .hr-versions .binned h3 { color: var(--ink-2); }
-.cs .hr-versions .binned .status { color: var(--ink-3); }
-.cs .hr-versions .shipped h3 { color: var(--accent); }
-.cs .hr-versions .shipped .status { color: var(--accent); }
 
 /* the hero's call to action sits under the standfirst, in the reading column */
 .cs .cs-heroCta {
@@ -2039,48 +1586,6 @@
 .cs .fr-src .does .lbl { color: var(--accent); }
 .cs .fr-src .never .lbl { color: var(--ink-3); }
 
-/* ── §05 before and after ── */
-.cs .fr-ba {
-  display: grid;
-  gap: clamp(28px, 4vw, 46px);
-  margin: 34px 0 30px;
-}
-@media (min-width: 880px) {
-  .cs .fr-ba { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.cs .fr-ba figure { margin: 0; }
-.cs .fr-ba figcaption { margin-top: 18px; }
-.cs .fr-ba figcaption p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-  max-width: 46ch;
-}
-.cs .fr-ba .tag {
-  display: inline-block;
-  margin-bottom: 9px;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: var(--ink-3);
-}
-.cs .fr-ba figure:last-child .tag { color: var(--accent); }
-
-.cs .fr-shot { border-radius: 10px; }
-.cs .fr-shot > div {
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
-}
-.cs .fr-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
 /* ── §06 built, then deleted ──
    Two timestamps. The second one is the decision, so it is the one that
    carries the strike and the accent. */
@@ -2149,76 +1654,6 @@
   letter-spacing: 0.14em;
   color: var(--paper);
   white-space: nowrap;
-}
-
-/* ── §08 one lens, at full size ──
-   The limitation is the point of the card, so it is the part that is lit
-   rather than the part that is tucked under a disclosure. */
-.cs .fr-lens {
-  margin: 32px 0 28px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent);
-}
-.cs .fr-lens .hd {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px clamp(18px, 2.6vw, 28px);
-  border-bottom: 1px solid var(--line);
-}
-.cs .fr-lens .hd .k {
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: var(--accent);
-}
-.cs .fr-lens .hd .n {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-.cs .fr-lens ul {
-  margin: 0;
-  padding: clamp(18px, 2.6vw, 26px) clamp(18px, 2.6vw, 28px);
-  list-style: none;
-  display: grid;
-  gap: 12px;
-}
-.cs .fr-lens li {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 12px;
-  align-items: baseline;
-  font-size: 14.5px;
-  line-height: 1.45;
-}
-.cs .fr-lens li::before {
-  content: "";
-  width: 9px;
-  height: 1px;
-  background: var(--accent);
-  transform: translateY(-4px);
-}
-.cs .fr-lens .lim {
-  margin: 0;
-  padding: clamp(16px, 2.4vw, 22px) clamp(18px, 2.6vw, 28px);
-  border-top: 1px solid color-mix(in oklab, var(--accent) 28%, transparent);
-  background: color-mix(in oklab, var(--accent) 7%, transparent);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-1);
-}
-.cs .fr-lens .lim .lbl {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: var(--accent);
 }
 
 /* ── §11 what I'd do differently ──
@@ -2595,16 +2030,13 @@
 }
 
 /* surfaces sit above the ground rather than glowing out of it */
-.cs.cs-light .cs-slab > *,
 .cs.cs-light .fr-fig .shell,
 .cs.cs-light .fr-cmp .shell,
 .cs.cs-light .sg-embed {
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(16, 21, 18, 0.04), 0 14px 34px rgba(16, 21, 18, 0.07);
 }
-.cs.cs-light .cs-panel,
 .cs.cs-light .fr-dead,
-.cs.cs-light .fr-lens,
 .cs.cs-light .fr-verify {
   background: #ffffff;
 }
@@ -2631,104 +2063,4 @@
    actually has against its own ground. */
 .cs.cs-light h1 em {
   -webkit-text-stroke: 1.15px rgba(16, 21, 18, 0.5);
-}
-
-/* ── Headroom: the subtraction ──
-   Nine refusals over one number. The number is present from the start and
-   revealed by --reveal as the chips leave, so nothing pops into being. */
-.cs .hr-sub {
-  --reveal: 0;
-  margin: clamp(30px, 5vh, 56px) 0 24px;
-}
-.cs .hr-sub .lbl {
-  display: block;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: var(--ink-3);
-  margin: 0 0 22px;
-}
-.cs .hr-sub .stage {
-  position: relative;
-  border-radius: 16px;
-  padding: clamp(26px, 4vw, 40px);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  /* they fall out of the frame, which is the whole metaphor, so the frame
-     clips them rather than letting them rain over the next section */
-  overflow: hidden;
-  /* room to fall past the number before they leave */
-  min-height: clamp(420px, 56vh, 560px);
-}
-.cs .hr-sub .chips {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  z-index: 2;
-}
-.cs .hr-sub .chip {
-  display: inline-block;
-  padding: 11px 17px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: var(--void);
-  font-size: 14.5px;
-  line-height: 1;
-  color: var(--ink-2);
-  white-space: nowrap;
-  will-change: transform;
-  transition: opacity 0.4s var(--ease), color 0.4s var(--ease),
-    text-decoration-color 0.4s var(--ease);
-}
-.cs .hr-sub .chip.falling {
-  /* lifted off the surface while it is in the air */
-  box-shadow: 0 10px 26px rgba(16, 21, 18, 0.14);
-  z-index: 3;
-}
-/* reduced motion: they are struck through in the same order instead */
-.cs .hr-sub .chip.gone {
-  opacity: 0.32;
-  color: var(--ink-3);
-  text-decoration: line-through;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 1px;
-}
-
-/* what is left */
-.cs .hr-sub .out {
-  position: relative;
-  z-index: 1;
-  margin-top: clamp(34px, 6vh, 64px);
-  text-align: center;
-  opacity: calc(0.12 + var(--reveal) * 0.88);
-  transform: translateY(calc((1 - var(--reveal)) * 10px));
-}
-.cs .hr-sub .out b {
-  display: block;
-  font-size: clamp(3.4rem, 11vw, 7rem);
-  font-weight: 200;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-.cs .hr-sub .out span {
-  display: block;
-  margin-top: 14px;
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: var(--ink-3);
-}
-.cs .hr-sub .cap {
-  margin: 18px 0 0;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cs .hr-sub .chip { transition: none; }
-  .cs .hr-sub .out { transition: none; }
 }

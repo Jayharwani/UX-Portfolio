@@ -26,9 +26,6 @@ export default defineConfig(({ command }) => ({
      stray console.log cannot ship even if review misses it. */
   esbuild: command === 'build' ? { drop: ['console', 'debugger'] } : {},
 
-  define: {
-    __ISSUE__: JSON.stringify(new Date().toISOString().slice(0, 7).replace('-', '.')),
-  },
   resolve: {
     extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
     alias: {

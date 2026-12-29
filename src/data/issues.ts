@@ -1,29 +1,14 @@
-import type { Accent } from "../styles/tokens";
-
 /* --------------------------------------------------------------------------
-   THE FIVE ISSUES.
+   THE FOUR PROJECTS, in the order they are shown.
 
-   Moved out of the ITEMS array that lived inside Work.tsx, because the cover,
-   the chapter tabs, the evidence strip in the hero and the preloader all need
-   the same rows and none of them should own them.
+   No number appears here that is not already published in the case study it
+   belongs to, which is the only way a cover can make a claim at all.
 
-   EVERY LINE HERE IS QUOTED, NOT WRITTEN. The hooks come from the copy already
-   on the site; the three panel sentences are drawn from each case study's own
-   page. No number appears here that is not already published on the page the
-   cover opens, which is the only way a cover can make a claim at all.
-
-   THE KEY IS ITS OWN TYPE NOW, not MockupKey. The two were the same four
-   strings for as long as the work section rendered a mockup per project, and
-   a fifth issue with no mockup is what finally separated them. src/data/
-   mockups.ts still owns its own four and is unaffected.
-
-   A CASE STUDY MAY LIVE OFF THIS SITE. Four of them are routes here; Healthy
+   A CASE STUDY MAY LIVE OFF THIS SITE. Three of them are routes here; Healthy
    Switch's is published with the prototype it belongs to, so `href` is an
-   absolute URL and the chapter opens it in a new tab. That is decided from
-   the URL itself rather than from a flag, because a flag that disagrees with
-   its href is a bug waiting and the href already knows.
-
-   Order is the issue order and the tab order: 01 to 05.
+   absolute URL and it opens in a new tab. That is decided from the URL itself
+   rather than from a flag, because a flag that disagrees with its href is a bug
+   waiting and the href already knows.
    -------------------------------------------------------------------------- */
 
 export type IssueKey = "healthy" | "friction" | "headroom" | "bumper";
@@ -36,7 +21,6 @@ export type Issue = {
   year: string;
   /** a route on this site, or an absolute URL if the write-up lives elsewhere */
   href: string;
-  accent: Accent;
   /** the running thing, not the write-up about it */
   live: { href: string; label: string };
   hook: string;
@@ -59,7 +43,6 @@ export const ISSUES: Issue[] = [
     tag: "Concept, unaffiliated · React",
     year: "2026",
     href: "https://healthy-switch.vercel.app/case-study/",
-    accent: "healthy",
     live: { href: "https://healthy-switch.vercel.app/", label: "OPEN PROTOTYPE" },
     hook: "Eat better on DoorDash without giving up the craving.",
     panels: [
@@ -75,7 +58,6 @@ export const ISSUES: Issue[] = [
     tag: "Review mining · Astro",
     year: "2026",
     href: "/friction",
-    accent: "friction",
     live: { href: "https://jayharwani.github.io/friction/", label: "OPEN SITE" },
     hook: "Ten thousand app reviews, sifted to the complaints that repeat.",
     panels: [
@@ -91,7 +73,6 @@ export const ISSUES: Issue[] = [
     tag: "Local-first finance · React",
     year: "2026",
     href: "/headroom",
-    accent: "headroom",
     live: { href: "https://headroom-opal.vercel.app", label: "OPEN APP" },
     hook: "Can I spend this, right now?",
     panels: [
@@ -107,7 +88,6 @@ export const ISSUES: Issue[] = [
     tag: "Behavioural · Extension",
     year: "2026",
     href: "/bumper",
-    accent: "bumper",
     live: {
       href: "https://chromewebstore.google.com/detail/flnbabigjodkpgapnpeaiepdmganifmp?utm_source=item-share-cb",
       label: "CHROME STORE",

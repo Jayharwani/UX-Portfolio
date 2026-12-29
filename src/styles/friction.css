@@ -13,7 +13,6 @@
 .fr {
   --bg: oklch(15% 0.02 255);
   --surface: oklch(20% 0.022 255);
-  --surface-2: oklch(25% 0.024 255);
   --line: oklch(32% 0.02 255);
 
   --text: oklch(97% 0.005 255);
@@ -21,8 +20,6 @@
   --text-3: oklch(68% 0.014 255);
 
   --accent: oklch(82% 0.12 200);
-  --dot-dim: oklch(42% 0.015 255);
-  --dot-live: oklch(82% 0.12 200);
 
   /* four lenses: one lightness, one chroma, hue rotated across a cool arc,
      so they read as a set rather than a rainbow */
@@ -35,7 +32,6 @@
   --effects: cubic-bezier(0.34, 0.8, 0.34, 1);
   --fast: 260ms;
   --mid: 480ms;
-  --slow: 700ms;
 
   --gut: clamp(22px, 5vw, 80px);
 
@@ -80,11 +76,6 @@
 /* ── the dot canvas ── */
 .fr .dots { position: relative; width: 100%; }
 .fr .dots canvas { display: block; width: 100%; height: 100%; }
-
-/* ── the lab ── */
-.fr .lab { padding: clamp(30px, 6vw, 72px) var(--gut) 120px; max-width: 1400px; margin: 0 auto; }
-.fr .lab h1 { font-size: clamp(34px, 4vw, 54px); margin-bottom: 10px; }
-.fr .lab > p { max-width: 62ch; margin-bottom: 54px; }
 .fr .cell { margin-bottom: 64px; }
 .fr .cell .head {
   display: flex;
