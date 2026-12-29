@@ -94,8 +94,10 @@ export function takePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, toy
   const out = Math.round(whole * side);
   const left = ((seen.min.x + seen.max.x) / 4 + 0.5 - whole / 2) * side;
   const top = (0.5 - (seen.min.y + seen.max.y) / 4 - whole / 2) * side;
-  /* the corner that was drawn in is the bottom left one */
-  const toyOn = (c: CanvasRenderingContext2D, k: number) => c.drawImage(renderer.domElement, 0, height - side, side, side, -left * k, -top * k, side * k, side * k);
+  /* the corner that was drawn in is the bottom left one. All but its outside
+     two pixels: with a fractional pixel ratio the last row can be left over */
+  const inner = side - 4;
+  const toyOn = (c: CanvasRenderingContext2D, k: number) => c.drawImage(renderer.domElement, 2, height - side + 2, inner, inner, (2 - left) * k, (2 - top) * k, inner * k, inner * k);
 
   /* its shadow is its own outline, halved until it is a blur and then doubled
      again. The canvas has a blur of its own, and it stops the page for a third
