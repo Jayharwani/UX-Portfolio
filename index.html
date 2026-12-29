@@ -4,6 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jay Harwani, product designer who codes</title>
+    <!-- THE FIRST THING ANYBODY SEES, before the site's own code has arrived: the
+         lilac ball the intro opens on, which is so close to the lens that there
+         is nothing else, or plain daylight. It is up here, on the page itself, so
+         that there is never a white frame before it.
+
+         The intro plays every time the homepage is loaded or refreshed, and a
+         refresh always starts from the top. It does not play again for somebody
+         who has only stepped into a case study and come back. That is decided
+         here, once, and left on the page as data-intro for wantsIntro() in
+         visit.ts to find. -->
+    <script>
+      (function () {
+        var home = location.pathname === "/", page = document.documentElement, seen = false;
+        var how = (performance.getEntriesByType("navigation")[0] || {}).type;
+        try { seen = !!sessionStorage.getItem("cx-intro"); } catch (e) {}
+        if (home && how === "reload") {
+          history.scrollRestoration = "manual";
+          addEventListener("pagehide", function () { history.scrollRestoration = "auto"; });
+          if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+        }
+        var back = how === "back_forward" || (how !== "reload" && document.referrer.indexOf(location.origin + "/") === 0);
+        if (!seen || (home && !back)) page.setAttribute("data-intro", "");
+        if (!home) return;
+        var ball = page.hasAttribute("data-intro") && window.WebGL2RenderingContext && window.Worker && !(navigator.connection || {}).saveData && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        page.style.background = ball ? "#C9A7FF" : "#FFC93C";
+      })();
+    </script>
     <!-- One page dissolves into the next. The browser decides whether to as soon
          as it has any styles for the page, so this cannot wait for a stylesheet
          to be fetched: from src/index.css it worked one time in four. What the
@@ -78,32 +105,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <!-- THE FIRST THING ANYBODY SEES, before the site's own code has arrived: the
-         lilac ball the intro opens on, which is so close to the lens that there
-         is nothing else, or plain daylight.
-
-         The intro plays every time the homepage is loaded or refreshed, and a
-         refresh always starts from the top. It does not play again for somebody
-         who has only stepped into a case study and come back. That is decided
-         here, once, and left on the page as data-intro for wantsIntro() in
-         visit.ts to find. -->
-    <script>
-      (function () {
-        var home = location.pathname === "/", page = document.documentElement, seen = false;
-        var how = (performance.getEntriesByType("navigation")[0] || {}).type;
-        try { seen = !!sessionStorage.getItem("cx-intro"); } catch (e) {}
-        if (home && how === "reload") {
-          history.scrollRestoration = "manual";
-          addEventListener("pagehide", function () { history.scrollRestoration = "auto"; });
-          if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
-        }
-        var back = how === "back_forward" || (how !== "reload" && document.referrer.indexOf(location.origin + "/") === 0);
-        if (!seen || (home && !back)) page.setAttribute("data-intro", "");
-        if (!home) return;
-        var ball = page.hasAttribute("data-intro") && window.WebGL2RenderingContext && window.Worker && !(navigator.connection || {}).saveData && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-        document.getElementById("root").innerHTML = '<div style="height:max(100svh,270px);background:' + (ball ? "#C9A7FF" : "#FFC93C") + '"></div>';
-      })();
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

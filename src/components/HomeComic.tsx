@@ -41,6 +41,8 @@ const LATER = { fetchpriority: "low" };
 export function HomeComic() {
   useEffect(() => {
     document.title = "Jay Harwani, product designer who codes";
+    /* index.html painted the page itself while there was nothing on it */
+    document.documentElement.style.background = "";
   }, []);
 
   const root = useRef<HTMLDivElement>(null);
