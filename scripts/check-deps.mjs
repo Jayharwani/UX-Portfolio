@@ -1,6 +1,6 @@
 /* The dependency list is a design decision, so it gets a guard.
  *
- * CLAUDE.md says the runtime dependencies are these eight and no more without
+ * the runtime dependencies are these nine and no more without
  * asking, and that react, react-dom, react-router, three and gsap are frozen
  * because a major on any of them rewrites either every route or the whole
  * render path. That rule was previously enforced by check-home-scope.mjs,
@@ -15,8 +15,9 @@
  */
 import { readFileSync } from "node:fs";
 
-/** the eight, and the reason each one is allowed to be here */
+/** the nine, and the reason each one is allowed to be here */
 const ALLOWED = {
+  delaunator: "triangulates the balloons in the 3D hero; asked for in the hero brief",
   gsap: "scroll triggers, the intro and the chapter choreography",
   lenis: "the smoothed scroll value the field reads",
   "lucide-react": "icons, on the case studies and the contact cards",
@@ -24,7 +25,7 @@ const ALLOWED = {
   react: "",
   "react-dom": "",
   "react-router": "",
-  three: "the point field, behind a dynamic import",
+  three: "the 3D hero, behind a dynamic import",
 };
 
 /** a major version move on any of these rewrites the whole app */

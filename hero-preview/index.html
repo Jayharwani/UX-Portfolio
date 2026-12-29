@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hero preview</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@700&family=Shrikhand&display=swap" />
+  <style>
+    body { margin: 0; height: 200vh; color: #141833; font: 700 20px 'Baloo Bhai 2', system-ui; background: #fffdf7; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+    nav { position: fixed; inset: 26px 4.4vw auto; display: flex; gap: 50px; opacity: calc(1 - var(--dive, 0) * 4); }
+    nav b { margin-right: auto; }
+    .tag { position: fixed; left: 4.4vw; bottom: 4.4vh; margin: 0; max-width: calc(91.2vw - 90px); color: #fffdf7; font-size: clamp(19px, 1.75vw, 27px); line-height: 1.2; transition: color 0.12s; }
+    [data-flat] .tag { color: #141833; }
+    .film { position: fixed; right: 4.4vw; bottom: 4.4vh; width: 56px; height: 56px; border-radius: 50%; border: 4px solid #141833; background: #ff5d3d; box-shadow: 0 6px 0 #141833; }
+    .below { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; font: 400 min(8vw, 16svh) / 1 Shrikhand; color: #fffdf7; -webkit-text-stroke: 0.13em #141833; paint-order: stroke; pointer-events: none; opacity: calc((var(--dive, 0) - 0.55) * 3); }
+    .below b { color: #ffc93c; font-weight: 400; }
+    @media (max-aspect-ratio: 1/1) { .tag i { display: block; } nav { gap: 26px; white-space: nowrap; } }
+    .tag i { font-style: normal; }
+  </style>
+  <canvas aria-hidden="true"></canvas>
+  <div class="below"><span>It’s Friday.</span><b>Here’s what popped.</b></div>
+  <nav><b>Jay Harwani</b><span>Work</span><span>Say hi</span></nav>
+  <p class="tag">Product designer who codes.<br />AI makes it fast. <i>I make it make sense.</i></p>
+  <div class="film"></div>
+  <script src="bundle.js"></script>
+</html>
