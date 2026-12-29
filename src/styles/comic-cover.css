@@ -159,6 +159,7 @@ html:has(.cx) { scroll-behavior: auto; }
   .cx-turn { position: relative; z-index: 1; margin-top: -100vh; }
   /* a page taller than the screen sticks by its foot, so that all of it has
      been read before the next one covers it; --tall is measured */
+  .cx-below { will-change: transform, opacity; }
   .cx-strip, .cx-panel { will-change: transform; }
   .cx-turn > .cx-card { position: sticky; top: min(0px, calc(100vh - var(--tall, 100vh))); will-change: transform; }
   .cx-hold { height: calc(100vh + 42vh); }

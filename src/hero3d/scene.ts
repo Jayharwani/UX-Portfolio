@@ -277,6 +277,12 @@ export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { wid
       });
       renderer.render(scene, camera);
       for (const o of hidden) o.visible = false;
+      /* the card does all that in its own time. Start before it has finished
+         and the intro stands still for a quarter of a second */
+      const done = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      context.flush();
+      while (done && !context.isContextLost() && context.getSyncParameter(done, context.SYNC_STATUS) !== context.SIGNALED) await new Promise((r) => setTimeout(r, 8));
+      context.deleteSync(done);
     },
     resize,
     skip,
