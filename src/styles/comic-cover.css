@@ -33,7 +33,7 @@ html:has(.cx) { scroll-behavior: auto; }
 .cx-ui { transition: opacity 0.5s, translate 0.7s var(--ease); }
 .cx-stage:not([data-act="ready"]) .cx-ui { opacity: 0; translate: 0 18px; pointer-events: none; }
 .cx-stage[data-act="late"] .cx-about { opacity: 1; translate: none; }
-.cx-hi { position: absolute; z-index: 2; left: 0; top: 0; font: 400 clamp(34px, 5vw, 84px) / 1 var(--show); white-space: nowrap; pointer-events: none; }
+.cx-hi { position: absolute; z-index: 2; left: 0; top: 0; font: 400 clamp(34px, min(7.2vw, var(--air, 120px) * 0.58), 112px) / 1 var(--show); white-space: nowrap; pointer-events: none; }
 .cx-late { position: absolute; inset: 0; display: grid; place-content: center; font: 400 clamp(44px, 8vw, 120px) / 1 var(--show); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
 .cx-stage[data-act="late"] .cx-late { opacity: 1; }
 
@@ -51,7 +51,7 @@ html:has(.cx) { scroll-behavior: auto; }
    far it has got rather than in their own time */
 .cx-hi, .cx-deck { opacity: calc(1 - var(--dive, 0) * 5); }
 .cx-stage[data-deep] .cx-ui { transition: none; }
-.cx-about { max-width: 19em; min-height: 2.4em; font-size: clamp(18px, 1.75vw, 27px); font-weight: 700; line-height: 1.2; }
+.cx-about { max-width: 19em; min-height: 2.4em; font-size: clamp(19px, max(1.9vw, 3.1vh), 34px); font-weight: 700; line-height: 1.2; }
 .cx-about > span { display: block; }
 .cx-about b { display: block; font: 400 1.35em/1.1 var(--show); }
 .cx-stage[data-act="ready"] .cx-about:has(b) { animation: cx-swap 0.22s var(--ease) both; }
@@ -131,6 +131,7 @@ html:has(.cx) { scroll-behavior: auto; }
    towards the wall of the J, which ends up in the middle of the screen. */
 .cx-still {
   --unit: min(100vw / 17.4, var(--tall-as) / 9.8);
+  --air: calc(var(--tall-as) / 2 - var(--unit) * 2.71);
   --in: calc(var(--dive, 0) * var(--dive, 0));
   position: absolute;
   z-index: 1;
@@ -204,11 +205,13 @@ html:has(.cx) { scroll-behavior: auto; }
 @media (max-aspect-ratio: 1 / 1) {
   /* the first line of it has to stay one line on the narrowest phone */
   .cx-deck { gap: 10px; }
-  .cx-about { max-width: calc(91vw - 80px); font-size: clamp(16px, min(4.6vw, 2.6svh), 22px); }
+  .cx-about { max-width: calc(91vw - 80px); font-size: clamp(16px, min(4.7vw, 2.5svh), 30px); }
+  .cx-hi { font-size: clamp(34px, min(7.2vw, var(--air, 120px) * 0.38), 84px); }
   .cx-about > span > span { display: block; }
   .cx-pick { bottom: calc(14svh - 20px); }
   .cx-still {
     --unit: min(100vw / 9.6, var(--tall-as) / 15.5);
+    --air: calc(var(--tall-as) / 2 - var(--unit) * 5.63);
     width: calc(var(--unit) * 9.6);
     height: calc(var(--unit) * 15.5);
     margin: calc(var(--unit) * -7.75) 0 0 calc(var(--unit) * -4.8);

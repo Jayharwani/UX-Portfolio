@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { BUY } from "./buy";
 import { leaf, plate, puck, roundBox, turned } from "./forms";
 import { Pile, TOKENS as T, color, put, solid, stand, toy } from "./kit";
 import { clay, gloss, mix } from "./paint";
+import { BUY } from "./words";
 
 /* --------------------------------------------------------------------------
    THE TOYS.
@@ -73,7 +73,7 @@ export function nuggets() {
   [[1.72, 0.17, 1.05], [2.32, 0.17, 1.3], [2.1, 0.46, 1.12]].forEach(([x, y, z], i) => p.add(rock, gold, put([x, y, z], [i, i * 2, 0.4])));
   return p.mesh();
 }
-/** the complaints: five colours, and room for as many as you like */
+/** what the sieve has caught, in five colours */
 export function tiles(count: number) {
   const m = stand(new THREE.InstancedMesh(new Pile().add(roundBox(0.3, 0.23, 0.23, 0.06, 2), gloss([1, 1, 1], { rough: 0.4 })).shape(), toy(), count));
   const shades = [T.lilac, T.sun, T.paper, T.glass, T.sea].map(color);

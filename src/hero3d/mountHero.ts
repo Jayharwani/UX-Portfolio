@@ -98,6 +98,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   };
   /** taken with the camera at rest: on the way in they are other sizes */
   const measure = () => {
+    stage.style.setProperty("--air", `${Math.round(hero.air())}px`);
     for (const [what, el] of spots) {
       const box = hero.outline(what);
       el.style.width = `${box.wide.toFixed(1)}px`;

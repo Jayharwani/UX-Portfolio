@@ -57,5 +57,13 @@ export function makeLens(tall: boolean, at: Places) {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   };
-  return { camera, fit, step };
+  /** where it stands when nobody is pointing at anything */
+  const settle = () => {
+    camera.fov = 26;
+    camera.position.copy(rest[0]);
+    camera.lookAt(rest[1]);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+  return { camera, fit, step, settle };
 }

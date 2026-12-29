@@ -158,6 +158,14 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       const { x, y, z } = letters.J.position;
       return toScreen(x + 0.6, y + 5.2, z + DEPTH / 2);
     },
+    /** the free space above the J in the finished picture. Taken from there
+     *  and not from this frame, or the greeting would change size with the mouse */
+    air() {
+      lens.settle();
+      const [, y] = toScreen(at.J[0] + 0.6, at.J[1] + 5.2);
+      lens.step(now);
+      return y;
+    },
     render() {
       /* no sun, no shadows: nothing to draw them for */
       renderer.shadowMap.needsUpdate = now.night < 1;
