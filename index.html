@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Jay Harwani, product designer who codes</title>
+    <!-- One page dissolves into the next. The browser decides whether to as soon
+         as it has any styles for the page, so this cannot wait for a stylesheet
+         to be fetched: from src/index.css it worked one time in four. What the
+         dissolve looks like is in there. -->
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition { navigation: auto; }
+      }
+    </style>
     <meta name="description" content="Product designer who codes. AI makes it fast. I make it make sense." />
     <meta property="og:title" content="Jay Harwani, product designer who codes" />
     <meta property="og:description" content="Product designer who codes. AI makes it fast. I make it make sense." />

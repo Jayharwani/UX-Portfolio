@@ -1532,8 +1532,9 @@
    and a page arriving.
 
    This is the View Transitions API, so it costs nothing where it is not
-   supported: react-router falls back to an ordinary navigation and the site
-   behaves exactly as it did. There is no polyfill and no library. */
+   supported: the page simply loads, as it always did. There is no polyfill and
+   no library. The links are ordinary links, and the rule that asks for this is
+   in the head of index.html: in here it arrives too late to count. */
 @keyframes vt-out {
   to { opacity: 0; transform: scale(0.99); }
 }
