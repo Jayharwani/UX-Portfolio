@@ -1,0 +1,90 @@
+import * as THREE from "three";
+import type { Key } from "./letters";
+import type { HeroScene, Thing } from "./scene";
+
+/* --------------------------------------------------------------------------
+   WHAT THE READER IS POINTING AT, AND WHAT THEY CHOSE.
+
+   A mouse is asked of the scene, which knows exactly where everything is. A
+   keyboard and a screen reader get real buttons laid over the same things, and
+   both of them end up here.
+   -------------------------------------------------------------------------- */
+
+interface Parts {
+  stage: HTMLElement;
+  canvas: HTMLCanvasElement;
+  scene(): HeroScene;
+  onPick(key: Key | null): void;
+  onUse(what: Thing, byKeyboard: boolean): void;
+}
+/** the switch is in the J, and Pinch is on the full stop */
+const letterOf = (what: Thing | null): Key | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what);
+
+export function watchPointer({ stage, canvas, scene, onPick, onUse }: Parts) {
+  const ray = new THREE.Raycaster();
+  const at = new THREE.Vector2();
+  /** where the pointer is, -1 to 1 */
+  const look = { x: 0, y: 0 };
+  /** the last move, dealt with once a frame however many there were */
+  let last: PointerEvent | null = null;
+  /** a press that has already been used, to skip the intro */
+  let spent: Event | null = null;
+
+  const under = (e: MouseEvent) => {
+    const r = canvas.getBoundingClientRect();
+    at.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+    ray.setFromCamera(at, scene().camera);
+    return scene().hit(ray.ray);
+  };
+  /** the film and the words are on top of the scene, and are not part of it */
+  const elsewhere = (e: Event) => (e.target as Element).closest("a, button:not([data-spot]), dialog");
+
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" && !elsewhere(e)) last = e;
+  };
+  const leave = () => {
+    last = null;
+    look.x = look.y = 0;
+    onPick(null);
+  };
+  const click = (e: MouseEvent) => {
+    if (e === spent || scene().now.dive > 0.3 || elsewhere(e)) return;
+    /* from a keyboard, or a screen reader, there is no position to aim with */
+    const spot = (e.target as Element).closest<HTMLElement>("[data-spot]");
+    if (spot && !e.detail) return onUse(spot.dataset.spot as Thing, true);
+    const what = under(e);
+    if (what) onUse(what, false);
+  };
+  const focus = (e: FocusEvent) => {
+    const el = e.target as HTMLElement;
+    if (el.dataset.spot && el.matches(":focus-visible")) onPick(letterOf(el.dataset.spot as Thing));
+  };
+  const blur = () => onPick(null);
+
+  stage.addEventListener("click", click);
+  stage.addEventListener("focusin", focus);
+  stage.addEventListener("focusout", blur);
+  stage.addEventListener("pointermove", move, { passive: true });
+  stage.addEventListener("pointerleave", leave);
+  return {
+    look,
+    spend: (e: Event) => void (spent = e),
+    /** once a frame. `listening` is false while there is nothing to point at */
+    follow(listening: boolean) {
+      if (last && listening) {
+        const what = under(last);
+        [look.x, look.y] = [at.x, at.y];
+        onPick(letterOf(what));
+        canvas.style.cursor = what ? "pointer" : "";
+      }
+      last = null;
+    },
+    stop() {
+      stage.removeEventListener("click", click);
+      stage.removeEventListener("focusin", focus);
+      stage.removeEventListener("focusout", blur);
+      stage.removeEventListener("pointermove", move);
+      stage.removeEventListener("pointerleave", leave);
+    },
+  };
+}

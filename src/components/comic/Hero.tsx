@@ -65,7 +65,7 @@ export function Hero() {
             )}
           </p>
           <p className="cx-pick cx-ui" data-off={picked ? "" : undefined}>
-            Pick a letter. Each one is a project.
+            <span>Pick a letter.</span> <span>Each one is a project.</span>
           </p>
           <div className="cx-ui">
             <Film />

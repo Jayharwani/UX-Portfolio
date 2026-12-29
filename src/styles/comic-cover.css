@@ -57,6 +57,8 @@ html:has(.cx) { scroll-behavior: auto; }
 .cx-stage[data-act="ready"] .cx-about:has(b) { animation: cx-swap 0.22s var(--ease) both; }
 @keyframes cx-swap { from { opacity: 0; transform: translateY(8px); } }
 .cx-pick { position: absolute; left: 50%; bottom: 0; width: 25vw; margin-left: -12.5vw; font-size: 17px; font-weight: 700; line-height: 1.2; text-align: center; }
+/* if it has to break, it breaks between the two sentences */
+.cx-pick span { display: inline-block; }
 .cx-pick[data-off] { opacity: 0; }
 .cx-deck > div { pointer-events: auto; }
 .cx-deck .cx-film-say { left: auto; right: calc(100% + 12px); transform: translate(10px, -50%) scale(0.9); transform-origin: 100% 50%; }
@@ -83,8 +85,9 @@ html:has(.cx) { scroll-behavior: auto; }
 .cx-nav { transition: opacity 0.5s; }
 .cx:has(.cx-stage:is([data-act="wait"], [data-act="film"])) .cx-nav { opacity: 0; pointer-events: none; }
 .cx:has(.cx-stage:is([data-act="wait"], [data-act="film"])) .cx-nav > * { pointer-events: none; }
-/* and over a letter it is flying into. Scrolling in, it tucks itself away */
-.cx:has(.cx-stage[data-deep]) .cx-nav[data-bare] { opacity: 0; transition-duration: 0.15s; }
+/* and is not over the letter it is flying into. Scrolling in, it tucks itself
+   away */
+.cx:has(.cx-stage[data-opening]) .cx-nav[data-bare] { opacity: 0; transition-duration: 0.15s; }
 .cx:has(.cx-stage[data-sky="night"]) .cx-nav[data-bare] .cx-btn:not(:hover) { color: var(--paper); }
 
 /* ── what can be chosen ────────────────────────────────────────────────── */
@@ -124,20 +127,30 @@ html:has(.cx) { scroll-behavior: auto; }
 
 /* ── and photographed ──────────────────────────────────────────────────── */
 /* The picture is as big as the camera would have made it, 17.4 units by 9.8,
-   and everything on it is placed in those units. */
+   and everything on it is placed in those units. On the way in, it is enlarged
+   towards the wall of the J, which ends up in the middle of the screen. */
 .cx-still {
   --unit: min(100vw / 17.4, var(--tall-as) / 9.8);
+  --in: calc(var(--dive, 0) * var(--dive, 0));
   position: absolute;
+  z-index: 1;
   left: 50%;
   top: 50%;
   width: calc(var(--unit) * 17.4);
   height: calc(var(--unit) * 9.8);
   margin: calc(var(--unit) * -4.9) 0 0 calc(var(--unit) * -8.7);
-  transform: scale(calc(1 + var(--dive, 0) * var(--dive, 0) * 7));
-  transform-origin: 23% 40%;
+  transform: translate(calc(var(--in) * 33%), calc(var(--in) * 18%)) scale(calc(1 + var(--in) * 9));
+  transform-origin: 17% 32%;
   animation: cx-fade 0.2s both;
 }
-.cx-still img { display: block; width: 100%; height: 100%; }
+/* the shadows run out of the picture, so its sides are not a hard edge */
+.cx-still img { display: block; width: 100%; height: 100%; mask-image: linear-gradient(90deg, transparent, #000 1.5% 97%, transparent); }
+.cx-still a { position: absolute; left: calc(var(--unit) * var(--x)); top: calc(var(--unit) * var(--y)); width: calc(var(--unit) * var(--w)); height: calc(var(--unit) * var(--h)); }
+.cx-still [data-letter="J"] { --x: 1.09; --y: 2.41; --w: 3.92; --h: 5.25; }
+.cx-still [data-letter="A"] { --x: 5.15; --y: 2.42; --w: 4.41; --h: 5.14; }
+.cx-still [data-letter="Y"] { --x: 9.54; --y: 2.43; --w: 4.14; --h: 5.04; }
+.cx-still [data-letter="dot"] { --x: 14.14; --y: 3.42; --w: 1.96; --h: 4; }
+.cx-still .cx-hi { left: calc(var(--unit) * 1.75); top: auto; bottom: calc(100% - var(--unit) * 2.19); }
 
 /* ── a boat, on the back cover ─────────────────────────────────────────── */
 .cx-water { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -166,6 +179,9 @@ html:has(.cx) { scroll-behavior: auto; }
   /* one screen of scroll to fly into the J, and one for the first page to
      come up over it. They overlap by a little, while there is only colour */
   .cx-hero { height: calc(var(--tall-as) + 192vh); }
+  /* pages do not start on whole pixels, and half of one is enough to see the
+     line along the top. They stick, so landing a little too far is just right */
+  .cx-turn, #work { scroll-margin-top: -2px; }
   .cx-turn { position: relative; z-index: 1; margin-top: -100vh; }
   /* the first one is the colour of what it covers, and has no edge to draw */
   .cx-hero + div > .cx-turn:first-child .cx-rim path:last-child { stroke: none; }
@@ -187,7 +203,9 @@ html:has(.cx) { scroll-behavior: auto; }
 
 /* the letters are in two rows, J and A on a shelf */
 @media (max-aspect-ratio: 1 / 1) {
-  .cx-about { max-width: calc(91vw - 80px); }
+  /* the first line of it has to stay one line on the narrowest phone */
+  .cx-deck { gap: 10px; }
+  .cx-about { max-width: calc(91vw - 80px); font-size: clamp(16px, min(4.6vw, 2.6svh), 22px); }
   .cx-about > span > span { display: block; }
   .cx-pick { bottom: calc(14svh - 20px); }
   .cx-still {
@@ -195,8 +213,27 @@ html:has(.cx) { scroll-behavior: auto; }
     width: calc(var(--unit) * 9.6);
     height: calc(var(--unit) * 15.5);
     margin: calc(var(--unit) * -7.75) 0 0 calc(var(--unit) * -4.8);
+    transform: translate(calc(var(--in) * 24%), calc(var(--in) * 30%)) scale(calc(1 + var(--in) * 9));
+    transform-origin: 26% 20%;
   }
+  .cx-still [data-letter="J"] { --x: 0.74; --y: 2.33; --w: 3.63; --h: 5.18; }
+  .cx-still [data-letter="A"] { --x: 4.58; --y: 2.35; --w: 4.29; --h: 5.16; }
+  .cx-still [data-letter="Y"] { --x: 0.61; --y: 8.15; --w: 4.32; --h: 5.09; }
+  .cx-still [data-letter="dot"] { --x: 5.8; --y: 9.11; --w: 2.13; --h: 4.11; }
+  .cx-still .cx-hi { left: calc(var(--unit) * 1.36); bottom: calc(100% - var(--unit) * 2.12); }
 }
+/* the shorter the screen, the less floor there is under the letters: the hint
+   goes in with the tagline, then beside it, then does without */
+@media (min-aspect-ratio: 1 / 2) and (max-aspect-ratio: 1 / 1) {
+  .cx-deck { bottom: 14px; }
+  .cx-pick { left: 0; bottom: calc(100% + 3px); width: auto; margin: 0; font-size: 15px; text-align: left; }
+}
+@media (min-aspect-ratio: 3 / 5) and (max-aspect-ratio: 1 / 1) {
+  .cx-deck { bottom: clamp(20px, 4.4svh, 48px); }
+  .cx-about { flex: none; }
+  .cx-pick { position: static; max-width: 10.5em; font-size: 16px; text-align: center; }
+}
+@media (min-aspect-ratio: 3 / 5) and (max-aspect-ratio: 1 / 1) and (max-width: 519px) { .cx-pick { display: none; } }
 @media (hover: none) and (max-width: 900px) { .cx-deck .cx-film-say { display: none; } }
 
 /* a phone on its side */

@@ -5,8 +5,8 @@ Project instructions for Claude Code. Read this before touching anything.
 ## The homepage is the comic (read this first)
 
 Since December 2026 the route `/` renders `HomeComic.tsx`: a comic with a blue
-crab called Pinch, a 3D cover, four project pages that slide over one another
-and a harbour at the end. **Everything below about the Resolve homepage (the
+crab called Pinch, a 3D cover you can walk into, four project pages that slide
+over one another and a harbour at the end. **Everything below about the Resolve homepage (the
 dark page, the point field, the letterbox, the four accents) describes files
 that are still in the repo and that nothing loads.** The general rules in this
 file (performance, dependencies, reduced motion, accessibility, case studies)
@@ -19,28 +19,37 @@ What is particular to the comic:
   read a stylesheet, and `scripts/check-tokens.mjs` fails if they disagree.
 - **Type is Shrikhand (`--show`) and Baloo Bhai 2 (`--talk`).**
 - **GSAP and the stylesheet never animate the same property of one element.**
-- **The cover's copy is fixed**: "Make it pop." on the balloons, "by Friday." on
-  the hull. The brief behind it is summarised in `docs/hero-3d.md`.
+- **The cover's copy is fixed**: "Hi, I'm" in the page, JAY. in the scene, and
+  "Product designer who codes. AI makes it fast. I make it make sense." The brief
+  behind it is summarised in `docs/hero-3d.md`.
 
 ### The 3D cover, `src/hero3d/`
 
-- It is a separate chunk plus `three`, about 157 kB gzip together, budget 190.
-  `fetch.ts` asks for it alongside the homepage. **It has 1200 ms to be ready**;
-  after that the visit gets `Hero2D.tsx`, and one is never swapped for the other
-  while somebody is reading. Anything added to start-up is spent out of that.
-- `puff.ts` blows outlines up into balloons in a worker. **It must not import
+Each letter is a room about one project: J Healthy Switch, A Friction,
+Y Headroom, and the full stop Bumper with Pinch on top. `whose.ts` is the one
+place that says so.
+
+- It is a separate chunk plus `three` and a worker, about 173 kB gzip together,
+  budget 195. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
+  be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
+  for the other while somebody is reading.
+- **The fallback is two photographs of the scene.** Change how the scene looks
+  and they are out of date: `npm run build && npm run preview`, then
+  `node scripts/stills.mjs`, which also takes the share card. The links over
+  the letters in `comic-cover.css` are placed in the camera's own units.
+- `make.worker.ts` builds the letters and Pinch. **Nothing it imports may import
   `three`**, or the worker carries a second copy of it. Do not call
-  `computeVertexNormals()` on what it returns: the normals are relaxed on
+  `computeVertexNormals()` on what `puff.ts` returns: the normals are relaxed on
   purpose.
-- `POP` in `kit.ts` is the one circle every material reads, and it is module
-  state, so only one hero can be mounted at a time.
-- The waves exist in JavaScript and GLSL, both generated from `WAVES` in
-  `sea.ts`. Never edit one side.
-- Colours leave the shaders as display values. `LinearSRGBColorSpace` and
-  `NoToneMapping` are what keep the sky exactly `#ffc93c`.
-- The loop is on gsap's ticker, after Lenis, and off it whenever the hero is
-  under water, off screen or in a hidden tab. `.cx-surface` is what it watches:
-  the stage itself is sticky and never leaves.
+- **Every solid thing shares one material**, `toy()` in `kit.ts`. A second kind
+  of material is another shader to compile, and that is spent out of the 2000 ms.
+- `light.ts` is baked by `scripts/bake-light.mjs`. Do not edit it by hand.
+- `lens.ts` promises that 17.4 by 9.8 units are always in view, or 9.6 by 15.5
+  on an upright screen. The words are laid out around that, so look at 360x640,
+  390x664 and 768x1024 after moving any of them.
+- The loop is on gsap's ticker, after Lenis, and off it whenever the hero is off
+  screen or in a hidden tab. `.cx-surface` is what it watches: the stage itself
+  is sticky and never leaves.
 
 ## What this is
 
@@ -106,7 +115,7 @@ fails the deploy outright.
   route chunks. They never reach the homepage bundle. Do not import `motion`
   from homepage code; the homepage animates with GSAP.
 - **Dependencies are the nine in `package.json` and no more**, without asking:
-  delaunator (the balloons in the 3D cover), gsap, lenis, lucide-react, motion, react, react-dom, react-router, three.
+  delaunator (Pinch, in the 3D cover), gsap, lenis, lucide-react, motion, react, react-dom, react-router, three.
   `matter-js`, `@react-three/fiber` and `@phosphor-icons/react` were removed
   when the last importer went; do not reintroduce them.
 - **Tailwind IS used, by the case studies.** An earlier version of this file

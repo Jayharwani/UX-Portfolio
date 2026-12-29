@@ -23,16 +23,13 @@ import { ACTS } from "./acts";
 
 const clamp = gsap.utils.clamp;
 let scroller: Lenis | null = null;
-/** Pages do not start on whole pixels, and half of one is enough to see the
- *  line along the top of them. They stick, so a little too far is just right. */
-const PAST = 2;
 
 /** There at once. The cover calls this while the whole screen is already the
  *  colour of the page it is going to, so there is no move to see. */
 export function jumpTo(id: string, focus: boolean) {
   const to = document.getElementById(id);
   if (!to) return;
-  if (scroller) scroller.scrollTo(to, { immediate: true, force: true, offset: PAST });
+  if (scroller) scroller.scrollTo(to, { immediate: true, force: true });
   else to.scrollIntoView();
   /* a keyboard carries on from where it has just been sent */
   if (focus) to.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
@@ -43,7 +40,7 @@ export function turnPages(root: HTMLElement): () => void {
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
-  const lenis = new Lenis({ lerp: 0.115, anchors: { offset: PAST } });
+  const lenis = new Lenis({ lerp: 0.115, anchors: true });
   scroller = lenis;
   const raf = (time: number) => lenis.raf(time * 1000);
   lenis.on("scroll", ScrollTrigger.update);
@@ -133,7 +130,7 @@ export function turnPages(root: HTMLElement): () => void {
 
   if (window.location.hash.length > 1) {
     const to = document.getElementById(window.location.hash.slice(1));
-    if (to) requestAnimationFrame(() => lenis.scrollTo(to, { immediate: true, offset: PAST }));
+    if (to) requestAnimationFrame(() => lenis.scrollTo(to, { immediate: true }));
   }
 
   return () => {

@@ -1,15 +1,17 @@
 import { gsap } from "gsap";
-import * as THREE from "three";
+import type { WebGLRenderer } from "three";
 import type { Key } from "./letters";
 import type { Made } from "./make.worker";
 import { TIME, clamp01, near } from "./motion";
+import { keepPace } from "./pace";
+import { watchPointer } from "./pointer";
 import { createRenderer, createScene, type HeroScene, type Thing } from "./scene";
 
 /* --------------------------------------------------------------------------
    PUTTING THE HERO ON THE PAGE.
 
-   Pointer, scroll, resize, loop, dispose. The scene knows how things move;
-   this knows when, and what the reader just did. It runs off gsap's one ticker,
+   Scroll, resize, loop, dispose. The scene knows how things move; this knows
+   when, and tells the page about it. It runs off gsap's one ticker,
    after Lenis, so the dive and the page are never a frame apart, and it is off
    the ticker completely whenever the hero is not on screen.
    -------------------------------------------------------------------------- */
@@ -20,8 +22,8 @@ export type Moment = "hello" | "poke" | "night" | "day" | "stop";
 interface Options {
   /** the canvas is put in here */
   host: HTMLElement;
-  /** hears the pointer, and carries --dive, data-deep and data-room for the
-   *  stylesheet */
+  /** hears the pointer, and carries --dive, data-deep, data-room and
+   *  data-opening for the stylesheet */
   stage: HTMLElement;
   /** scrolls out of sight at exactly the point the dive is over */
   surface: HTMLElement;
@@ -46,8 +48,6 @@ interface Options {
 const CAP = 1.75;
 /** how long it takes to fly into a letter */
 const FLY = 0.95;
-/** slower than this, on average, and the picture gets simpler */
-const SLOW = 22;
 const SKIPS = ["click", "keydown", "wheel", "touchmove"] as const;
 
 export async function mountHero({ host, stage, surface, hello, spots, made, light, by, intro, onFilm, onNight, onPick, onOpen, onMoment, onLost }: Options) {
@@ -57,7 +57,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   host.append(canvas);
   let wide = canvas.clientWidth;
   let high = canvas.clientHeight;
-  let renderer: THREE.WebGLRenderer;
+  let renderer: WebGLRenderer;
   let hero: HeroScene;
   try {
     renderer = createRenderer(canvas);
@@ -70,22 +70,22 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
 
   let t = 0;
   let running = false;
+  let pointer: ReturnType<typeof watchPointer> | undefined;
   let flying: boolean | null = null;
   let dark: boolean | null = null;
   let room = "";
   let deep = -1;
-  let look = { x: 0, y: 0 };
-  /** the last pointer move, dealt with once a frame however many there were */
-  let pointer: PointerEvent | null = null;
-  /** a press that has already been used, to skip the intro */
-  let spent: Event | null = null;
   /** 0 to 1 on the way into a letter that was chosen, and how it was chosen */
   let opening = 0;
   let byKeyboard = false;
   let watched = false;
   /** was it, last frame? A skip lands between two of them */
   let playing = false;
-  const pace = { time: 0, frames: 0, level: 0, done: false };
+  const pace = keepPace((level) => {
+    if (level > 1) return hero.ease(level);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+    hero.fit(wide, high);
+  });
 
   /* ── what the page is told ── */
   const place = () => {
@@ -136,11 +136,15 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     watched = true;
     onMoment("stop");
   };
+  const fly = (far: number) => {
+    opening = far;
+    stage.toggleAttribute("data-opening", far > 0);
+  };
   const open = (k: Key, keyed: boolean) => {
     if (still) return onOpen(k, keyed);
     if (opening) return;
     hero.now.into = k;
-    opening = 1e-4;
+    fly(1e-4);
     byKeyboard = keyed;
   };
   const use = (what: Thing, keyed: boolean) => {
@@ -152,53 +156,16 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
       onMoment("poke");
     } else return open(what, keyed);
     if (!still) return;
+    hero.now.night = +hero.now.wantNight;
     settle();
     t += 1;
     draw(0);
   };
 
-  /* ── the pointer ── */
-  const ray = new THREE.Raycaster();
-  const ndc = new THREE.Vector2();
-  const under = (e: MouseEvent) => {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
-    ray.setFromCamera(ndc, hero.camera);
-    return hero.hit(ray.ray);
-  };
-  /** the words and the film are on top of the scene, and are not part of it */
-  const elsewhere = (e: Event) => (e.target as Element).closest("a, button:not([data-spot]), dialog");
-  const follow = (e: PointerEvent) => {
-    const what = under(e);
-    if (e.pointerType === "mouse" || e.pointerType === "pen") look = { x: ndc.x, y: ndc.y };
-    pick(what === "switch" ? "J" : what === "pinch" ? "dot" : what);
-    canvas.style.cursor = what ? "pointer" : "";
-  };
-  const move = (e: PointerEvent) => {
-    if (e.pointerType !== "touch" && !elsewhere(e)) pointer = e;
-  };
-  const leave = () => {
-    pointer = null;
-    look = { x: 0, y: 0 };
-    pick(null);
-  };
-  const click = (e: MouseEvent) => {
-    if (e === spent || hero.now.dive > 0.3 || elsewhere(e)) return;
-    /* from a keyboard, or a screen reader, there is no position to aim with */
-    const spot = (e.target as Element).closest<HTMLElement>("[data-spot]");
-    if (spot && !e.detail) return use(spot.dataset.spot as Thing, true);
-    const what = under(e);
-    if (what) use(what, false);
-  };
-  const focus = (e: FocusEvent) => {
-    const what = (e.target as HTMLElement).dataset.spot as Thing | undefined;
-    if (what && (e.target as Element).matches(":focus-visible")) pick(what === "switch" ? "J" : what === "pinch" ? "dot" : what);
-  };
-  const blur = () => pick(null);
   const skip = (e: Event) => {
     if (!hero.now.intro || (e as KeyboardEvent).metaKey) return;
     hero.skip();
-    spent = e;
+    pointer?.spend(e);
   };
 
   /* ── the loop ── */
@@ -211,7 +178,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     if (opening) {
       opening = Math.min(1, opening + dt / FLY);
       if (opening === 1) {
-        opening = 0;
+        fly(0);
         pick(null);
         /* the screen is one flat colour, so nobody sees the page move. And
            whichever letter it was, the way back up is out through the J */
@@ -222,37 +189,26 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
       }
     } else if (!down) now.into = "J";
     now.dive = Math.max(down, opening);
-    if (pointer && !playing && now.dive < 0.1) follow(pointer);
-    pointer = null;
+    pointer?.follow(!playing && now.dive < 0.1);
     if (now.dive > 0.1 && !opening) pick(null);
-    now.look.x = near(now.look.x, look.x, 3.7, dt);
-    now.look.y = near(now.look.y, look.y, 3.7, dt);
+    now.look.x = near(now.look.x, pointer?.look.x ?? 0, 3.7, dt);
+    now.look.y = near(now.look.y, pointer?.look.y ?? 0, 3.7, dt);
     draw(dt);
     if (playing && !now.intro) {
       playing = false;
       measure();
       if (down < 0.05) onMoment("hello");
     }
-    if (!now.intro && !pace.done) watch(delta);
-  };
-  /* the first second after the intro says whether this machine can keep up.
-     If not the picture gets one step simpler, and is asked again */
-  const watch = (delta: number) => {
-    pace.time += delta;
-    pace.frames++;
-    if (pace.time < 1000) return;
-    if (pace.time / pace.frames < SLOW || pace.level === 4) return void (pace.done = true);
-    pace.time = pace.frames = 0;
-    if (++pace.level === 1) {
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
-      hero.fit(wide, high);
-    } else hero.ease(pace.level);
+    if (!now.intro) pace.frame(delta);
   };
   const run = (go: boolean) => {
     if (go === running || still) return;
     running = go;
     if (go) return void gsap.ticker.add(tick);
     gsap.ticker.remove(tick);
+    /* scrolled away half way in: it is not to carry on when they come back */
+    if (opening) fly(0);
+    hero.now.into = "J";
     /* whatever is left on screen is what the page is standing on now */
     hero.now.dive = clamp01(window.scrollY / high);
     draw(0);
@@ -272,7 +228,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
       hero.skip();
       settle();
       old.dispose();
-      for (let i = 2; i <= pace.level; i++) hero.ease(i);
+      for (let i = 2; i <= pace.level(); i++) hero.ease(i);
     } else hero.fit(wide, high);
     draw(0);
     measure();
@@ -292,15 +248,12 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     seen.disconnect();
     size.disconnect();
     canvas.removeEventListener("webglcontextlost", lost);
-    stage.removeEventListener("click", click);
-    stage.removeEventListener("focusin", focus);
-    stage.removeEventListener("focusout", blur);
-    stage.removeEventListener("pointermove", move);
-    stage.removeEventListener("pointerleave", leave);
+    pointer?.stop();
     for (const type of SKIPS) window.removeEventListener(type, skip, { capture: true });
     document.removeEventListener("visibilitychange", hide);
     stage.style.removeProperty("--dive");
     stage.removeAttribute("data-deep");
+    stage.removeAttribute("data-opening");
     hero.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
@@ -309,8 +262,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
 
   await hero.ready(by);
   playing = !still && intro();
-  const plays = playing;
-  if (!plays) {
+  if (!playing) {
     hero.skip();
     settle();
     draw(0);
@@ -318,18 +270,12 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   }
 
   return {
-    /** false if somebody pressed something while it was loading */
-    plays,
     start() {
       canvas.addEventListener("webglcontextlost", lost);
-      stage.addEventListener("click", click);
-      stage.addEventListener("focusin", focus);
-      stage.addEventListener("focusout", blur);
+      pointer = watchPointer({ stage, canvas, scene: () => hero, onPick: pick, onUse: use });
       size.observe(canvas);
       draw(0);
       if (still) return;
-      stage.addEventListener("pointermove", move, { passive: true });
-      stage.addEventListener("pointerleave", leave);
       /* ahead of everybody, so that one press never does two things */
       for (const type of SKIPS) window.addEventListener(type, skip, { capture: true, passive: true });
       document.addEventListener("visibilitychange", hide);

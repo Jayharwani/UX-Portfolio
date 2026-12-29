@@ -106,7 +106,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       else now.power[k] = near(now.power[k], now.pick === k ? 1.35 : now.pick && now.night > 0.5 ? 0.45 : 1, 8, dt);
     }
     const want = +now.wantNight;
-    if (now.intro) now.night = 1 - smooth(span(c, ...TIME.dawn));
+    if (now.intro) now.night = clamp01(1 - smooth(span(c, ...TIME.dawn)));
     else now.night = Math.abs(now.night - want) < 0.002 ? want : near(now.night, want, 4.5, dt);
   }
   function step(t: number, delta: number) {
