@@ -29,6 +29,9 @@ export function layoutFor(width: number, height: number): Layout {
   const viewHeight = portrait ? 10.2 : 9.1;
   const viewWidth = (viewHeight * width) / height;
   const rest = viewHeight / 2 / Math.tan(Math.PI / 12);
+  /* past the shape of a phone the letters stop growing, or on a tablet held
+     upright the second row lands on Pinch */
+  const upright = Math.min(width / height, 0.5625);
   /** half of what is visible at a depth */
   const side = (z: number) => (Math.min(viewWidth, 20) / 2) * ((rest - z) / rest);
   return {
@@ -41,7 +44,7 @@ export function layoutFor(width: number, height: number): Layout {
     rest,
     sun: portrait ? { radius: 8.2, y: 6.4 } : { radius: 11.5, y: 5.4 },
     clouds: portrait
-      ? [[-3.6, 5.6, -9, 0.017]]
+      ? [[-(viewWidth / 2 + 0.08) * ((rest + 9) / rest), 5.6, -9, 0.017]]
       : [
           [-0.775 * side(-9), 2.9, -9, 0.021],
           [0.755 * side(-12), 3.5, -12, 0.026],
@@ -53,8 +56,8 @@ export function layoutFor(width: number, height: number): Layout {
             [8, 12],
           ]
         : [[0, 12]],
-      width: portrait ? viewWidth * 0.84 : short ? viewWidth * 0.52 : Math.min(viewWidth * 0.72, 13),
-      top: portrait ? 5.75 - Math.max(0, width / height - 0.47) * 6 : short ? 4.5 : 4.55,
+      width: portrait ? viewHeight * upright * 0.84 : short ? viewWidth * 0.52 : Math.min(viewWidth * 0.72, 13),
+      top: portrait ? 5.75 - Math.max(0, upright - 0.47) * 6 : short ? 4.5 : 4.55,
       arc: portrait ? 1e4 : 17,
     },
     boat: portrait ? 0.0062 : short ? 0.0058 : 0.0066,

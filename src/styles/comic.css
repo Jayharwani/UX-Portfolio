@@ -93,11 +93,12 @@
 /* ── the button: it has a side, and pressing it uses it up ─────────────── */
 .cx-btn {
   --deep: 6px;
+  --in: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: 8px 20px 5px;
+  padding: 8px var(--in) 5px;
   border: var(--line) solid var(--ink);
   border-radius: 14px;
   background: var(--paper);
@@ -173,8 +174,8 @@
 .cx-nav nav { display: flex; gap: 10px; }
 /* over the cover: three words and nothing round them */
 .cx-nav[data-bare] .cx-btn { border-color: transparent; background: transparent; box-shadow: none; font-size: 20px; }
-.cx-nav[data-bare] .cx-btn:first-child { margin-left: -24px; }
-.cx-nav[data-bare] nav .cx-btn:last-child { margin-left: 0; margin-right: -24px; }
+.cx-nav[data-bare] .cx-btn:first-child { margin-left: calc(-1 * (var(--in) + var(--line))); }
+.cx-nav[data-bare] nav .cx-btn:last-child { margin-left: 0; margin-right: calc(-1 * (var(--in) + var(--line))); }
 .cx-nav .cx-btn { transition: transform 0.14s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s, border-color 0.2s; }
 @media (hover: hover) { .cx-nav[data-bare] .cx-btn:hover { background: var(--paper); border-color: var(--ink); transform: rotate(-3deg) scale(1.06); box-shadow: none; } }
 
@@ -625,7 +626,7 @@
 }
 
 @media (max-width: 480px) {
-  .cx-btn { padding-inline: 15px; font-size: 17px; }
+  .cx-btn { --in: 15px; font-size: 17px; }
   .cx-nav { padding-block: 12px; }
 }
 
@@ -638,7 +639,7 @@
 /* a very big screen: everything that is set in pixels grows with it */
 @media (min-width: 1800px) {
   .cx { font-size: 1.12vw; --line: 5px; }
-  .cx-btn { min-height: 2.9vw; padding: 0.5vw 1.3vw 0.32vw; font-size: 1.1vw; }
+  .cx-btn { min-height: 2.9vw; --in: 1.3vw; padding-block: 0.5vw 0.32vw; font-size: 1.1vw; }
   .cx-btn-big { min-height: 3.7vw; font-size: 1.35vw; }
   .cx-caption { padding: 0.7vw 1vw 0.5vw; font-size: 1.12vw; }
   .cx-bubble { font-size: 1.15vw; }

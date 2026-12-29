@@ -21,6 +21,8 @@ const BUBBLES = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 interface Props {
+  /** scrolls out of sight as the dive ends, which is when the loop can stop */
+  surface: RefObject<HTMLDivElement | null>;
   stage: RefObject<HTMLDivElement | null>;
   tagline: RefObject<HTMLParagraphElement | null>;
   intro: boolean;
@@ -29,9 +31,8 @@ interface Props {
   onFail(): void;
 }
 
-export function Hero3D({ stage, tagline, intro, onPlay, onFail }: Props) {
+export function Hero3D({ surface, stage, tagline, intro, onPlay, onFail }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const surface = useRef<HTMLDivElement>(null);
   const crew = useRef<HTMLDivElement>(null);
   const bubbles = useRef<HTMLDivElement>(null);
   const [up, setUp] = useState(false);
@@ -46,6 +47,9 @@ export function Hero3D({ stage, tagline, intro, onPlay, onFail }: Props) {
       hero?.dispose();
       onFail();
     };
+    /* held on to, because the last frame can come after React has let go */
+    const box = crew.current!.style;
+    const deep = bubbles.current!.style;
     const late = window.setTimeout(fail, READY_BY);
 
     const mount = async () => {
@@ -63,10 +67,9 @@ export function Hero3D({ stage, tagline, intro, onPlay, onFail }: Props) {
         onMoment: say,
         onLost: fail,
         onFrame(dive, { x, y, wide }) {
-          const box = crew.current!.style;
           if (Math.abs(wide - width) > 0.5) box.width = `${(width = wide)}px`;
           box.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-          bubbles.current!.style.opacity = Math.min(1, Math.max(0, (dive - 0.5) * 2.5)).toFixed(3);
+          deep.opacity = Math.min(1, Math.max(0, (dive - 0.5) * 2.5)).toFixed(3);
         },
       });
       if (over) return made.dispose();
@@ -83,11 +86,10 @@ export function Hero3D({ stage, tagline, intro, onPlay, onFail }: Props) {
       window.clearTimeout(late);
       hero?.dispose();
     };
-  }, [stage, tagline, intro, onPlay, onFail, say]);
+  }, [surface, stage, tagline, intro, onPlay, onFail, say]);
 
   return (
     <>
-      <div className="cx-surface" ref={surface} />
       <div className="cx-world" ref={host} data-up={up ? "" : undefined} data-fade={intro ? undefined : ""} />
       <div className="cx-bubbles" ref={bubbles} aria-hidden="true">
         {BUBBLES.map((b, i) => (

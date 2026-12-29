@@ -74,6 +74,8 @@ export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { wid
     x: 0,
     speed: 0,
     goal: 0,
+    /** stop where it is */
+    hold: false,
     /** a jolt up or down, sprung */
     lift: 0,
     lifting: 0,
@@ -168,7 +170,8 @@ export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { wid
     const live = st.intro ? clamp01(hull.full) : 1;
     sea.amp.value = lerp(sea.amp.value, hull.on ? 1 : 0, 1 - Math.exp(-dt * 5));
     const amp = sea.amp.value;
-    st.speed += ((st.goal * live - st.x) * 5 - st.speed * 3.2) * dt;
+    if (st.hold) st.goal = st.x;
+    st.speed += ((st.goal * live - st.x) * 5 - st.speed * (st.hold ? 14 : 3.2)) * dt;
     st.x += st.speed * dt;
     st.lifting += (-st.lift * 60 - st.lifting * 6) * dt;
     st.lift += st.lifting * dt;

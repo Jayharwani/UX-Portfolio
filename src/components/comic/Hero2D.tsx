@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { afloat, type Afloat } from "./afloat";
 import { Boat } from "./Boat";
 import { Bubble } from "./Bubble";
@@ -10,7 +10,7 @@ import { useSpeech } from "./speech";
  *  or a visit where the balloons would have been late. The water follows the
  *  cursor, splashes where it is pressed, and comes up over everything on
  *  scroll, headline included. */
-export function Hero2D({ stage }: { stage: RefObject<HTMLDivElement | null> }) {
+export function Hero2D() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const boat = useRef<HTMLDivElement>(null);
   const sea = useRef<Afloat>(null);
@@ -18,12 +18,15 @@ export function Hero2D({ stage }: { stage: RefObject<HTMLDivElement | null> }) {
   const { said, say } = useSpeech();
 
   useLayoutEffect(() => {
-    if (!stage.current || !canvas.current || !boat.current) return;
+    if (!canvas.current || !boat.current) return;
+    /* found, not passed down: on the first render a parent's ref is still empty
+       when its children's effects run */
+    const stage = boat.current.closest<HTMLElement>(".cx-stage")!;
     const it = afloat({
-      stage: stage.current,
+      stage,
       canvas: canvas.current,
       boat: boat.current,
-      letters: [...stage.current.querySelectorAll<HTMLElement>(".cx-title .cx-li")],
+      letters: [...stage.querySelectorAll<HTMLElement>(".cx-title .cx-li")],
       rise: () => window.scrollY / (window.innerHeight * 0.72),
     });
     sea.current = it;
@@ -32,7 +35,7 @@ export function Hero2D({ stage }: { stage: RefObject<HTMLDivElement | null> }) {
       window.clearTimeout(hello);
       it.stop();
     };
-  }, [stage, say]);
+  }, [say]);
 
   const poke = () => {
     say("poke");

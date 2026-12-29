@@ -35,8 +35,10 @@ interface Options {
 }
 
 const CAP = 1.75;
-/** a crab in the hand: closer than this and the boat waits for the pointer */
+/** closer than this and the boat holds still for the pointer */
 const NEAR = { x: 2.7, y: 3.1 };
+/** and for this long after it was last seen heading his way */
+const WAIT = 200;
 const IDLE = 4000;
 
 export async function mountHero({ host, stage, surface, tagline, forms, light, intro, onMoment, onFrame, onLost }: Options) {
@@ -62,6 +64,7 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
   let playing = intro;
   let look = { x: 0, y: 0 };
   let moved = 0;
+  let coming = -WAIT;
   /** the last pointer move, dealt with once a frame however many there were */
   let pointer: PointerEvent | null = null;
   /** a click that has already been used, to skip the intro */
@@ -109,13 +112,22 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
   const follow = (e: PointerEvent) => {
     aim(e);
     look = { x: ndc.x, y: ndc.y };
+    if ((hit.x - st.pointer.x) * (st.x - hit.x) > 0) coming = performance.now();
     st.pointer.set(hit.x, hit.y);
-    const near = Math.abs(hit.x - st.x) < NEAR.x && hit.y < NEAR.y;
-    if (!st.intro && !near && hit.y < 3.2) sail(hit.x);
     canvas.style.cursor = letterAt() || pinchAt() ? "pointer" : "";
+  };
+  /** It sails to wherever the pointer is on the water, unless the pointer is on
+   *  its way to him. He is there to be poked, so he stops and waits. */
+  const steer = () => {
+    const { x, y } = st.pointer;
+    if (st.intro || x > 90) return;
+    const near = Math.abs(x - st.x) < NEAR.x && y < NEAR.y;
+    st.hold = near || performance.now() - coming < WAIT;
+    if (!st.hold && y < 3.2) sail(x);
   };
   const leave = () => {
     pointer = null;
+    st.hold = false;
     look = { x: 0, y: 0 };
     st.pointer.set(99, 99);
   };
@@ -146,6 +158,7 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
     } else if (crab || pinchAt()) poke();
     else if (hit.y < 1) {
       moved = performance.now();
+      st.hold = false;
       sail(hit.x);
     }
   };
@@ -163,6 +176,7 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
     if (st.dive > 0.01) hero.skip();
     if (pointer) follow(pointer);
     pointer = null;
+    steer();
     /* left alone, it goes back to its best composition */
     if (performance.now() - moved > IDLE) {
       sail(0);
