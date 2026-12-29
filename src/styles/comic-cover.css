@@ -154,7 +154,6 @@ html:has(.cx) { scroll-behavior: auto; }
 
 /* ── a boat, on the back cover ─────────────────────────────────────────── */
 .cx-water { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cx-l { display: inline-block; }
 .cx-boat { position: absolute; z-index: 2; left: 0; top: 0; width: var(--boat); aspect-ratio: 3 / 2; transform-origin: 50% 74%; will-change: transform; }
 /* cut off behind the hull, or a steep wave shows what is under the boat */
 .cx-crew { position: absolute; left: 16.667%; top: 0; width: 66.667%; clip-path: inset(-300px -300px 8%); }

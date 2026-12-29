@@ -87,8 +87,12 @@
   paint-order: stroke fill;
   text-shadow: 0.045em 0.06em 0 var(--ink);
   letter-spacing: 0.005em;
+  word-spacing: 0.03em;
 }
 .cx-h2 { font-size: clamp(50px, 6.4vw, 92px); text-wrap: balance; }
+/* one box per letter, so without this a line can break in the middle of a word */
+.cx-word { display: inline-block; white-space: nowrap; }
+.cx-l { display: inline-block; }
 
 /* ── the button: it has a side, and pressing it uses it up ─────────────── */
 .cx-btn {
@@ -242,13 +246,16 @@
 
 
 /* ── the harbour ───────────────────────────────────────────────────────── */
-.cx-harbour { position: absolute; left: 50%; bottom: var(--sea-h); width: max(100%, 1080px); height: auto; translate: -50% 0; }
-.hb { stroke: color-mix(in oklab, var(--ink) 62%, var(--sun-deep)); stroke-width: 3; stroke-linejoin: round; }
-.hb-a { fill: #ffb54a; }
-.hb-b { fill: #ffa65c; }
-.hb-c { fill: #ffd15c; }
-.hb-trim, .hb-win { fill: #fff0c2; }
-.hb-door { fill: #e8803f; }
+.cx-harbour { position: absolute; left: 50%; bottom: var(--sea-h); width: max(100%, 1080px); height: 46%; overflow: visible; translate: -50% 0; }
+/* no .cx-hello in front of these: the rows at either side are copies, and a copy
+   does not know what it is standing in */
+.hb { stroke: color-mix(in oklab, var(--ink) 80%, var(--night)); stroke-width: 3; stroke-linejoin: round; }
+.hb-a { fill: #333c86; }
+.hb-b { fill: #2b3377; }
+.hb-c { fill: #3b4595; }
+.hb-trim { fill: #4d58ab; }
+.hb-win, .hb-door { fill: var(--unlit); }
+.hb-lit { fill: var(--sun); }
 
 @keyframes cx-say { from { transform: scale(0.6) rotate(-6deg); opacity: 0; } }
 
@@ -551,7 +558,7 @@
 .cx-pause-row { position: absolute; left: 6%; right: 10%; bottom: 6%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
 /* ══ after dark ═════════════════════════════════════════════════════════ */
-.cx-hello { --flat: var(--night); --sea: var(--blue-deep); --sea-deep: #0f1430; color: var(--paper); text-align: center; }
+.cx-hello { --unlit: #1f2560; --flat: var(--night); --sea: var(--blue-deep); --sea-deep: #0f1430; color: var(--paper); text-align: center; }
 .cx-hello::before { content: ""; position: absolute; inset: 60px 0 46%; background: radial-gradient(circle at 12% 30%, var(--paper) 2px, transparent 2.6px), radial-gradient(circle at 67% 16%, var(--paper) 2.6px, transparent 3px), radial-gradient(circle at 31% 66%, var(--paper) 1.8px, transparent 2.4px), radial-gradient(circle at 88% 58%, var(--paper) 2.2px, transparent 2.8px), radial-gradient(circle at 48% 8%, var(--paper) 1.8px, transparent 2.4px); }
 /* coming up behind the roofs */
 .cx-moon { position: absolute; right: 13vw; top: 0; width: clamp(88px, 12vw, 190px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 66% 30%, var(--sun) 0 9%, transparent 9.6%), radial-gradient(circle at 38% 46%, var(--sun) 0 6%, transparent 6.6%), var(--sun-pale); }
@@ -564,19 +571,13 @@
 .cx-hello :focus-visible { outline-color: var(--sun); }
 
 .cx-hello-scene { --sea-h: 24%; --boat: clamp(220px, min(24vw, 33svh), 440px); position: relative; height: clamp(270px, min(31vw, 37svh), 520px); margin-top: clamp(0px, 1vw, 20px); touch-action: pan-y; }
-.cx-hello .hb { stroke: color-mix(in oklab, var(--ink) 80%, var(--night)); }
-.cx-hello .hb-a { fill: #333c86; }
-.cx-hello .hb-b { fill: #2b3377; }
-.cx-hello .hb-c { fill: #3b4595; }
-.cx-hello .hb-trim { fill: #4d58ab; }
-.cx-hello { --unlit: #1f2560; }
-.cx-hello .hb-win, .cx-hello .hb-door { fill: var(--unlit); }
-.cx-hello .hb-lit { fill: var(--sun); }
-.cx-hello .cx-harbour { height: 46%; }
 
 .cx-credits { position: relative; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 44px; margin-top: -2px; padding: 18px var(--pad) 30px; background: var(--sea-deep); text-align: left; }
 .cx-credits dt { color: var(--sun); font-size: 15px; font-weight: 700; letter-spacing: 0.06em; }
 .cx-credits dd { font-weight: 600; }
+
+/* four of them in a row, or two and two: never three and one left over */
+@media (max-width: 1280px) { .cx-credits { display: grid; grid-template-columns: repeat(2, max-content); } }
 
 /* a title that breaks in two pushes the buttons off a laptop screen */
 @media (min-width: 901px) { .cx-page .cx-h2 { white-space: nowrap; } }

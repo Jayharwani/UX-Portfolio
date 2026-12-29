@@ -64,7 +64,7 @@ export const ISSUES: Issue[] = [
     hook: "Eat better on DoorDash without giving up the craving.",
     panels: [
       "Menus say vegetarian. They do not say what is in the food.",
-      "One toggle. Every dish shows what is in it, and the swap comes off the restaurant's own menu.",
+      "One toggle. Every dish shows what is in it, and the swap comes off the restaurant’s own menu.",
       "Six days, two of them spent on an idea that two restaurant visits killed.",
     ],
   },

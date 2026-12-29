@@ -18,7 +18,7 @@ export function SnipToy() {
   return (
     <div className="cx-snip">
       <p className="cx-note" role="status" data-done={done ? "" : undefined}>
-        <span>{done ? "What's safe to spend" : "What your bank says"}</span>
+        <span>{done ? "What’s safe to spend" : "What your bank says"}</span>
         <b className="cx-letters">{usd(left)}</b>
       </p>
       <div className="cx-tags">

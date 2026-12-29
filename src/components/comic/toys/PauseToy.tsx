@@ -5,8 +5,8 @@ import { WaitSign } from "../Held";
 type Step = "want" | "wait" | "slept" | "bought";
 
 const SAYS: Record<Step, string> = {
-  want: "Go on. It's right there.",
-  wait: "That's 45% of your Tokyo flight. Still want it?",
+  want: "Go on. It’s right there.",
+  wait: "That’s 45% of your Tokyo flight. Still want it?",
   slept: "Good choice. Pack light.",
   bought: "Fair enough. I only ask once.",
 };

@@ -3,9 +3,8 @@
 
    A row of rowhouses along the harbour: flat roofs, a cornice, three windows,
    white marble steps. It is scenery, so it is drawn in two tones and a thinner
-   line than anything in front of it, and it is the same drawing at both ends
-   of the page. The hero is morning; the contact section is the same street at
-   night with some of the lights on.
+   line than anything in front of it: the street after dark, with some of the
+   lights on.
    -------------------------------------------------------------------------- */
 
 /** width, height, tone, and which windows are lit after dark */
@@ -65,11 +64,17 @@ export function Harbour() {
       aria-hidden="true"
       focusable="false"
     >
-      {HOUSES.map(([w, h, tone, lit], i) => {
-        const at = x;
-        x += w;
-        return <House key={i} x={at} w={w} h={h} tone={tone} lit={lit} />;
-      })}
+      <g id="cx-row">
+        {HOUSES.map(([w, h, tone, lit], i) => {
+          const at = x;
+          x += w;
+          return <House key={i} x={at} w={w} h={h} tone={tone} lit={lit} />;
+        })}
+      </g>
+      {/* the same row again on either side, for a screen wider than one of
+          them. A window that lights up in the middle lights up in all three */}
+      <use href="#cx-row" x={-WIDE} />
+      <use href="#cx-row" x={WIDE} />
     </svg>
   );
 }
