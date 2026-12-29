@@ -64,7 +64,7 @@ export function makeName({ rooms, earth, cursor: arrow }: Made, tall: boolean, a
   const away = each(() => 0);
   /** how much of each has come up out of the floor, by its scale */
   const up = each(() => 1);
-  const [grip, corner] = [new THREE.Vector3(0.95, 2.05, 0.95), new THREE.Vector3(LETTERS.J.wide, LETTERS.J.tall, 1.05)];
+  const [grip, corner] = [new THREE.Vector3(1.08, 1.98, 0.95), new THREE.Vector3(LETTERS.J.wide, LETTERS.J.tall, 1.05)];
 
   /** what is in a letter comes in just after it does */
   const pop = ({ intro, clock }: Now, k: Key, late: number) => (intro ? Math.max(0.001, spring(clock - TIME[k] - late, 1.1)) : 1);
@@ -87,7 +87,7 @@ export function makeName({ rooms, earth, cursor: arrow }: Made, tall: boolean, a
 
       const [x, y] = at[k];
       const { wide } = LETTERS[k];
-      const flat = 0.17 * twang(pressed[k], 18, 5) * +(pressed[k] < 1.5);
+      const flat = 0.2 * knock(pressed[k], 18, 5);
       const fat = 1 + clamp01(1 - up[k]) * 0.25 + flat * 0.6;
       const g = letters[k];
       g.visible = up[k] > 0.004;
@@ -176,10 +176,10 @@ export function makeName({ rooms, earth, cursor: arrow }: Made, tall: boolean, a
       pressed[k] = 0;
       if (act[k] > ACT[k]) act[k] = 0;
     },
-    /** how far forward it has come */
-    pulled: (k: Key) => pull[k],
     /** something has landed on it */
     bump: (k: Key) => void (pressed[k] = 0),
+    /** how long it is since it was last pressed, and since its act began */
+    since: (k: Key) => ({ press: pressed[k], act: act[k] }),
     rise,
     step(now: Now) {
       stands(now);

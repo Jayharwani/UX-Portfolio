@@ -4,6 +4,7 @@ import { BALL, makeBall } from "./ball";
 import { makeDust } from "./dust";
 import { makeSentence } from "./enough";
 import { makeGuard } from "./guard";
+import { makeJay } from "./jay";
 import { setCoat } from "./kit";
 import { makeLamps } from "./lamps";
 import { makeLens, middleOf, placesFor } from "./lens";
@@ -12,9 +13,8 @@ import type { Made } from "./make.worker";
 import { TIME, clamp01, lerp, near, spring, type Now, type Pick } from "./motion";
 import { makeName } from "./name";
 import { takePhoto, type Photo } from "./photo";
-import { ruler, shelf, type Fine } from "./props";
-import { makeRider, sizeOf } from "./rider";
-import { makeScribe } from "./scribe";
+import { shelf, type Fine } from "./props";
+import { NEAR, SEAT, SIZE, written } from "./ride";
 import { makeStage } from "./stage";
 import { TOYS, type ToyOf } from "./toys";
 
@@ -76,19 +76,14 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const ball = makeBall(tall, at, stage, lens, sentence.resting, q);
   const guard = makeGuard(made.forms, tall, q);
   const dust = makeDust(q);
-  const scribe = makeScribe(tall, q);
-  const jay = makeRider(made.boy, tall, q);
-  scene.add(...KEYS.map((k) => letters[k]), ...sentence.groups, ball.group, ball.foot, guard.group, dust.group, scribe.post, jay.group);
+  const jay = makeJay(tall, q);
+  letters.J.add(jay.group);
+  scene.add(...KEYS.map((k) => letters[k]), ...sentence.groups, ball.group, ball.foot, guard.group, dust.group);
   const plank = tall ? shelf() : null;
   if (plank) {
     plank.position.y = at.J[1] - 0.12;
-    const post = ruler(at.J[1] - 0.24);
-    post.position.set(4.05, 0, 0.3);
-    post.rotation.y = -0.12;
-    scene.add(plank, post);
-    stage.under(scene, 4.05, 0, 0.3, 1.2, 1);
+    scene.add(plank);
   }
-  const foot = tall ? null : stage.under(scene, 0, 0, 0, 1, 1);
 
   const now: Now = { t: 0, dt: 0, intro: true, clock: 0, night: 0, wantNight: false, wrote: 0, wide: 0, pick: null, look: { x: 0, y: 0 }, dive: 0, trip: 0, still };
   /** straight to the finished picture */
@@ -96,15 +91,23 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     if (now.intro) Object.assign(now, { intro: false, clock: 99 });
   };
 
-  /** the words stand on top of the J, wherever that has got to, and upright so
-   *  does he, with the words next to him */
+  /** the words stand on top of the J, wherever that has got to, and clear of his
+   *  hair */
   const greeting = new THREE.Vector3();
-  const above = new THREE.Vector3(tall ? 3.5 : 0.6, 5.2, DEPTH / 2);
-  const floor = new THREE.Vector3();
-  const landed = ({ x, y, z }: THREE.Vector3) => {
-    dust.at(x, y, z, tall ? 0.45 : 0.7);
-    if (tall) name.bump("J");
+  const above = new THREE.Vector3(1.05, 5.2, DEPTH / 2);
+  /** and the same words from where the pencil is, which is in front of them: it
+   *  is aimed along the line of sight, or its tip would be beside the ink */
+  const hi = { x: 0, y: 0, wide: 0 };
+  const aim = () => {
+    const { x, y, z } = camera.position;
+    const near = (z - NEAR) / (z - greeting.z);
+    const unit = toScreen(greeting.x + 1, greeting.y)[0] - toScreen(greeting.x, greeting.y)[0];
+    hi.x = x + (greeting.x - x) * near - letters.J.position.x;
+    hi.y = y + (greeting.y - y) * near - letters.J.position.y;
+    hi.wide = (now.wide / unit) * near;
   };
+  /** he has sat down, and he has the pencil */
+  const did = { sit: false, catch: false };
   const [spot, gone] = [new THREE.Vector3(), new THREE.Vector3()];
   const power = { J: 1, A: 1, Y: 1 };
   function step(t: number, delta: number) {
@@ -128,20 +131,20 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     dust.step(now, ball.is);
     if (plank) plank.scale.x = now.intro ? Math.max(0.001, spring(now.clock - TIME.J + 0.25, 1.3)) : 1;
     greeting.copy(letters.J.position).add(above);
-    greeting.y += 5 * (letters.J.scale.y - 1) * +!now.intro;
-    if (tall) {
-      letters.J.updateMatrixWorld();
-      floor.set(at.jay[0] - at.J[0], at.jay[1] - at.J[1], 0.1).applyMatrix4(letters.J.matrixWorld);
-    } else floor.set(at.jay[0], 0, 0.95);
-    jay.step(now, floor, tall ? 0 : name.pulled("J"), lens.edge(), landed);
-    if (foot) {
-      const { x, y, z } = jay.group.position;
-      const near = Math.max(0, 1 - y / 3) * +jay.group.visible;
-      foot.position.set(x, 0.006, z);
-      foot.scale.set(3.1 * near, 1, 1.5 * near);
+    /* and they go down with it when he lands on it */
+    if (!now.intro || now.clock > TIME.seat) greeting.y += 5 * (letters.J.scale.y - 1);
+    now.wrote = now.intro ? written(now.clock) : 1;
+    aim();
+    const { press, act } = name.since("J");
+    jay.step(now, { hi, worry: Math.max(ball.is.slip, ball.is.tease), pulled: act, bump: now.intro ? 99 : press, give: letters.J.scale });
+    if (now.intro && !did.sit && now.clock >= TIME.seat) {
+      did.sit = true;
+      name.bump("J");
     }
-    scribe.step(now, greeting, jay.grip);
-    scribe.post.visible &&= now.intro || jay.group.visible;
+    if (now.intro && !did.catch && now.clock >= TIME.grab) {
+      did.catch = true;
+      guard.cheer();
+    }
     for (const k of KEYS) power[k] = lerp(1, lerp(0.7, 0.3, night), name.away(k));
     lamps.step(night, power, lens.gone(gone));
   }
@@ -170,15 +173,13 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     fit,
     skip,
     greeting: () => toScreen(greeting.x, greeting.y, greeting.z),
-    /** the free space above the J in the finished picture, and the size of a
-     *  unit up there. Taken from that picture and not from this frame, or the
-     *  greeting would change size with the mouse */
+    /** the free space above the J in the finished picture. Taken from that and
+     *  not from this frame, or the greeting would change size with the mouse */
     air() {
       lens.settle();
-      const [x, y] = toScreen(at.J[0] + 0.6, at.J[1] + 5.2);
-      const [x1] = toScreen(at.J[0] + 1.6, at.J[1] + 5.2);
+      const [, y] = toScreen(at.J[0] + above.x, at.J[1] + above.y);
       lens.step(now);
-      return { high: y, unit: x1 - x };
+      return y;
     },
     /** Where on the front of the stage the words about each of them go. The
      *  front is nearer than they are, so it is as far down as that is and as
@@ -220,21 +221,22 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       if (meets(from, guard.box, guard.group) < Infinity) return "pinch";
       round.center.copy(ball.group.position);
       if (from.intersectsSphere(round)) return "dot";
-      if (meets(from, jay.box, jay.group) < Infinity) return "jay";
+      if (meets(from, jay.box, jay.root) < Infinity) return "jay";
       const [k, far] = KEYS.map((key) => [key, meets(from, name.boxes[key], letters[key])] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
       return far < Infinity ? k : null;
     },
     /** a box round something, for the button that stands in for it */
     outline(what: Spot) {
-      const [x, y] = what === "switch" ? at.J : what === "jay" ? at.jay : [ball.home, 0];
-      const k = sizeOf(tall);
-      const [l, b, r, t] = what === "switch" ? [2.1, 2.1, 3.1, 3.9] : what === "jay" ? [-1.25 * k, 0, 1.4 * k, 4.3 * k] : [-1.05, 1.95, 1.05, 4.05];
+      const [x, y] = what === "pinch" ? [ball.home, 0] : at.J;
+      const { min, max } = jay.box;
+      const [l, b, r, t] = what === "switch" ? [2.1, 2.1, 3.1, 3.9] : what === "jay" ? [SEAT.x + min.x * SIZE, SEAT.y + min.y * SIZE, SEAT.x + max.x * SIZE, SEAT.y + max.y * SIZE] : [-1.05, 1.95, 1.05, 4.05];
       const [x0, y0] = toScreen(x + l, y + t);
       const [x1, y1] = toScreen(x + r, y + b);
       return { x: x0, y: y0, wide: x1 - x0, high: y1 - y0 };
     },
     poke: guard.poke,
-    trick: jay.trick,
+    /** he throws the pencil up and catches it */
+    play: jay.play,
     press: (k: Key) => name.press(k),
     /** compiled, uploaded and drawn once with everything in it, so that
      *  nothing is left to do for the first time half way through the intro */

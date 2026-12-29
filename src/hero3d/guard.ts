@@ -54,11 +54,13 @@ export function makeGuard(forms: Forms, tall: boolean, q: Fine) {
     smile.visible = !shocked;
     const blink = t % 5.2 > 5.05 && !shocked;
     const down = Math.max(fear, ball.tease * 0.8);
+    /* he watches Jay come in, write, and catch it */
+    const watch = intro ? smooth(span(clock, TIME.write[0], TIME.write[0] + 0.3)) * (1 - smooth(span(clock, TIME.grab + 0.4, TIME.end))) : 0;
     for (const { eye, look: gaze } of eyes) {
       const wide = near(eye.scale.x, shocked ? 1.1 : 1, 16, dt);
       eye.scale.set(wide, wide * (blink ? 0.12 : 1), wide);
       /* at the reader, or at what he is standing on */
-      gaze.rotation.set(lerp(-look.y * 0.38, 0.5, down), lerp(look.x * 0.42 - 0.1, 0, down), 0);
+      gaze.rotation.set(lerp(-look.y * 0.38, 0.5, down) - watch * 0.3, lerp(look.x * 0.42 - 0.1, 0, down) - watch * 0.45, 0);
     }
     claws.forEach(({ arm, finger, side }, i) => {
       arm.rotation.z = side * (Math.sin(t * 1.8 + i * 1.9) * 0.07 + Math.min(0.5, Math.abs(hop.at)) * 0.8 + fear * (0.45 + Math.sin(t * 20 + i * 3) * 0.16));
@@ -71,6 +73,8 @@ export function makeGuard(forms: Forms, tall: boolean, q: Fine) {
     group: pinch.group,
     box,
     step,
+    /** well caught */
+    cheer: () => void (hop.by = 3.4),
     poke(t: number) {
       hop.by = 5.5;
       shock = t;

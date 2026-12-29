@@ -4,11 +4,10 @@ import { LETTERS, type Key } from "./letters";
 import { DOWN, TIME, clamp01, rail, smooth, span, type Now, type Pick } from "./motion";
 import { RUN, edgeOf, riseOf } from "./stage";
 
-/** where everything stands: its left foot, or the middle of him for Jay */
-export type Places = Record<Pick | "jay", [x: number, y: number]>;
+/** where everything stands: its left foot */
+export type Places = Record<Pick, [x: number, y: number]>;
 export const placesFor = (tall: boolean): Places =>
-  /* upright there is no room next to the J, so he stands on top of it */
-  tall ? { J: [-3.95, 7.15], A: [-0.25, 7.15], Y: [-4.1, 0], dot: [1.15, 0], jay: [-1.85, 12.15] } : { J: [-6.12, 0], A: [-2.37, 0], Y: [1.98, 0], dot: [7.28, 0], jay: [-7.9, 0] };
+  tall ? { J: [-3.95, 7.15], A: [-0.25, 7.15], Y: [-4.1, 0], dot: [1.15, 0] } : { J: [-7.35, 0], A: [-3.6, 0], Y: [0.75, 0], dot: [6.05, 0] };
 export const middleOf = (at: Places, k: Key) => at[k][0] + LETTERS[k].wide / 2;
 
 /** the words, one to a step: how tall an em is, and where each one stands */
@@ -29,8 +28,6 @@ export function makeLens(tall: boolean, at: Places) {
   /** where the camera is, and what it looks at: at rest, in the intro, and on
    *  the way down */
   let rest = [V(), V()];
-  /** how far it is from the middle to the side of the screen */
-  let edge = 0;
   let intro = [rail([0, 1], rest), rail([0, 1], rest)];
   let down = intro;
 
@@ -42,19 +39,23 @@ export function makeLens(tall: boolean, at: Places) {
     const see = (wide: number, high: number) => Math.max(wide / 2 / SLOPE / camera.aspect, high / 2 / SLOPE);
     const { unit, lift } = frame(width, height, room);
     const far = see(0, height / unit);
-    edge = width / unit / 2;
-    rest = tall ? [V(-1.2, 7.4 - lift, far), V(0, 5.7 - lift)] : [V(-2.2, 4.6 - lift, far), V(0, 2.5 - lift)];
+    rest = tall ? [V(-1.6, 7.4 - lift, far), V(-0.42, 5.7 - lift)] : [V(-2.2, 4.6 - lift, far), V(0, 2.5 - lift)];
 
     const [J, A, Y] = [middleOf(at, "J"), middleOf(at, "A"), middleOf(at, "Y")];
     const y = at.J[1];
-    const times = [TIME.J - 0.1, TIME.A, TIME.Y, TIME.dot, TIME.land + 0.1];
+    /* while Jay is in the air it stands back and looks up, and settles once he
+       has the pencil */
+    const flip = frame(width, height, room, true);
+    const raise = lift - flip.lift;
+    const air = [V(rest[0].x, rest[0].y + raise, see(0, height / flip.unit)), V(rest[1].x, rest[1].y + raise)];
+    const times = [TIME.J - 0.1, TIME.A, TIME.Y, TIME.dot, TIME.write[0], TIME.vault + 0.3, TIME.grab + 0.5];
     intro = [
       tall
-        ? [V(J - 0.6, y + 1.9, see(4.6, 8)), V(0, y + 1.9, see(8, 9)), V(-0.6, 4.6, see(9, 13)), V(-1, 6.4, far * 0.98), rest[0]]
-        : [V(J - 1.6, 2, see(6, 9.4)), V((J + A) / 2 - 1.2, 2.3, see(10, 9.8)), V((J + Y) / 2 - 1, 2.9, see(14.5, 10.2)), V(-1.6, 3.8, far * 0.96), rest[0]],
+        ? [V(J - 0.6, y + 1.9, see(4.6, 8)), V(0, y + 1.9, see(8, 9)), V(-0.6, 4.6, see(9, 13)), V(-1, 6.4, far * 0.98), air[0], air[0], rest[0]]
+        : [V(J - 1.6, 2, see(6, 9.4)), V((J + A) / 2 - 1.2, 2.3, see(10, 9.8)), V((J + Y) / 2 - 1, 2.9, see(14.5, 10.2)), V(-1.6, 3.8, far * 0.96), air[0], air[0], rest[0]],
       tall
-        ? [V(J, y + 2.5), V(-0.2, y + 2.6), V(-0.4, 5.2), V(0, 5.9), rest[1]]
-        : [V(J, 3.7), V((J + A) / 2, 3.7), V((J + Y) / 2, 3.6), V(-0.2, 2.9), rest[1]],
+        ? [V(J, y + 2.5), V(-0.2, y + 2.6), V(-0.4, 5.2), V(0, 5.9), air[1], air[1], rest[1]]
+        : [V(J, 3.7), V((J + A) / 2, 3.7), V((J + Y) / 2, 3.6), V(-0.2, 2.9), air[1], air[1], rest[1]],
     ].map((stops) => rail(times, stops));
 
     /* a close look at each word as the ball gets to it, and then back until
@@ -95,7 +96,6 @@ export function makeLens(tall: boolean, at: Places) {
   return {
     camera,
     aim,
-    edge: () => edge,
     fit,
     step,
     /** where it stands when nobody is pointing at anything */

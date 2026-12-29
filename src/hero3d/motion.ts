@@ -2,8 +2,8 @@ import * as THREE from "three";
 import type { Key } from "./letters";
 
 /** The intro, in seconds. The ball comes off the lens, and a letter jumps out
- *  of the floor everywhere it lands. Then a pencil writes the greeting, and Jay
- *  rides in and catches it. */
+ *  of the floor everywhere it lands. Then Jay comes down on a pencil bigger than
+ *  he is, writes the greeting with it, and vaults off it onto the J. */
 export const TIME = {
   fall: 0.22,
   J: 0.78,
@@ -11,20 +11,21 @@ export const TIME = {
   Y: 1.82,
   dot: 2.38,
   globe: [1.95, 2.45],
+  /** out of the sky, hanging on to it */
+  drop: 2.5,
   /** Pinch, on the ball */
   land: 2.9,
-  /** when the words come in, all but the greeting: the pencil writes that */
+  /** when the words come in, all but the greeting: Jay writes that */
   words: 2.95,
-  write: [3.05, 3.75],
+  write: [3.05, 3.85],
   /** by when the plane has flown the trip */
   flown: 4.3,
-  /** Jay: rolling in, off the ground, with the pencil in his hand, down again,
-   *  and standing still */
-  ride: 3.4,
-  pop: 4.14,
-  catch: 4.48,
-  touch: 4.78,
-  end: 5.35,
+  /** he lets go, he lands, he has the pencil, and it has stopped turning */
+  vault: 4.16,
+  seat: 4.68,
+  grab: 5.14,
+  still: 5.85,
+  end: 6.1,
 } as const;
 
 /** The way down, as a share of the scroll it takes: off the stage, onto each of
@@ -44,6 +45,13 @@ export const spring = (t: number, speed = 1) => (t <= 0 ? 0 : 1 - Math.exp(-5.5 
 export const knock = (t: number, freq = 16, fade = 5) => (t < 0 ? 0 : Math.exp(-fade * t) * Math.sin(freq * t));
 /** letting go of something stretched: it starts at 1, overshoots, dies away */
 export const twang = (t: number, freq = 17, fade = 5.5) => (t < 0 ? 0 : Math.exp(-fade * t) * Math.cos(freq * t));
+
+/** From a, going at va, to b, going at vb, in this many seconds: how one move
+ *  is joined to the next without a jolt. `u` is how far through it is */
+export const glide = (a: number, va: number, b: number, vb: number, long: number, u: number) => {
+  const [u2, u3] = [u * u, u * u * u];
+  return a * (2 * u3 - 3 * u2 + 1) + va * long * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + vb * long * (u3 - u2);
+};
 
 /** One continuous move through timed stops, at full speed through all of them
  *  but the first and the last. */
@@ -81,7 +89,7 @@ export interface Now {
   /** 0 in daylight, 1 in the dark, and which one has been asked for */
   night: number;
   wantNight: boolean;
-  /** how much of the greeting is written, and how long it is, in units */
+  /** how much of the greeting is written, and how long it is, in pixels */
   wrote: number;
   wide: number;
   /** what is being pointed at */

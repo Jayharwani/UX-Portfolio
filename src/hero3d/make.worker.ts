@@ -1,5 +1,4 @@
 import { buildEarth } from "./earth";
-import { figure, type Figure } from "./figure";
 import { buildRoom, KEYS, type Key, type Room } from "./letters";
 import type { Form } from "./puff";
 import { inflate, point, spell, type Forms, type Glyph } from "./shapes";
@@ -16,7 +15,6 @@ export interface Letters {
 }
 export interface Rest {
   earth: Room;
-  boy: Figure;
 }
 export type Made = Letters & Rest;
 export type Half = "letters" | "rest";
@@ -27,8 +25,8 @@ const painted = (all: Room[]) => all.flatMap((r) => [r.position, r.normal, r.col
 self.onmessage = ({ data: { light, half } }: MessageEvent<{ light: boolean; half: Half }>) => {
   const send = (made: Letters | Rest, arrays: ArrayBufferView[]) => self.postMessage(made, { transfer: arrays.map((a) => a.buffer as ArrayBuffer) });
   if (half === "rest") {
-    const made: Rest = { earth: buildEarth(light), boy: figure(light) };
-    return send(made, [...painted([made.earth]), ...solid(Object.values(made.boy))]);
+    const made: Rest = { earth: buildEarth(light) };
+    return send(made, painted([made.earth]));
   }
   const made: Letters = {
     rooms: Object.fromEntries(KEYS.map((k) => [k, buildRoom(k, light)])) as Letters["rooms"],

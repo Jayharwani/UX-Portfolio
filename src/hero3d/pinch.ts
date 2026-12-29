@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Pile, TOKENS as T, put } from "./kit";
+import { sweep } from "./limb";
 import { clay, gloss } from "./paint";
 import type { Forms } from "./shapes";
 import type { Fine } from "./props";
@@ -17,7 +18,7 @@ const LEGS: Spot[][] = [
 
 export function makePinch(forms: Forms, q: Fine) {
   const tube = (spots: Spot[], thick: number) =>
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spots.map(([x, y, z = 0]) => new THREE.Vector3(x, -y, z))), q(16), thick, q(8));
+    sweep(spots.map(([x, y, z = 0]) => [x, -y, z]), () => thick, q(16), q(8));
   const ball = (r: number, n = 24) => new THREE.SphereGeometry(r, q(n), q(n * 0.7));
   const [blue, red, white, black, blush] = [gloss(T.blue), gloss(T.red), gloss(T.paper), gloss(T.ink), clay(T.red)];
   const middle = put([-200, 210, 0]);

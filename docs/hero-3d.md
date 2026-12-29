@@ -2,8 +2,8 @@
 
 The homepage opens on "Hi, I'm Jay.", and it is about the person and not the
 projects. Each letter is one thing Jay is and has something in it that says so.
-The full brief is Jay's `HERO-JAY-BRIEF.md`, which is not in this repo. It
-replaced a cover where each letter was a room about a project (`git log` before
+The full briefs are Jay's `HERO-JAY-BRIEF.md` and `JAY-CHARACTER-BRIEF.md`, which
+are not in this repo. It replaced a cover where each letter was a room about a project (`git log` before
 `c84aa63`). This file records what was built, where it departs from the brief,
 and what it measured.
 
@@ -14,10 +14,11 @@ and what it measured.
 | Y | Human | a globe and a suitcase | flies the plane from Ahmedabad to Baltimore, and counts |
 | . | Scroll | Pinch, holding it still | nearly rolls away |
 
-And next to it is Jay, on a skateboard, with a laptop on one hand and in the
-other the pencil that wrote the greeting. Press him for a kickflip. When the page
-is upright there is no room beside the J, so he stands on top of it, with "Hi,
-I'm" next to him.
+And on the hook of the J sits Jay, a vinyl toy with a laptop on his lap and in his
+hand the pencil that wrote the greeting. He swings his legs, types, and follows
+the pointer. Point at him or press him and the pencil goes up, round twice, and
+back into his hand. He worries when Pinch nearly falls, and holds on when the J
+is stretched. He belongs to the J, so whatever happens to that happens to him.
 
 ## How a visit goes
 
@@ -25,11 +26,12 @@ I'm" next to him.
    chunk and the shapes at the same time (`fetch.ts`). The first paint is flat
    lilac, by a few lines in `index.html` that run before any of the site's own
    code: it is the ball, from no distance at all.
-2. Every load and every refresh: 5.35 seconds. The ball drops off the lens, wakes
+2. Every load and every refresh: 6.1 seconds. The ball drops off the lens, wakes
    each letter by landing on it, and stops at the end of the name. Pinch lands on
-   top. A giant pencil writes "Hi, I'm" while Jay rides in with his hand up, and
-   then it turns over once in the air, gets as small as a pencil, and he has it.
-   `TIME` in `motion.ts` has every moment of it. A press, a key, the wheel or a finger ends
+   top. Jay drops out of the sky on a pencil bigger than he is and writes "Hi,
+   I'm" with it, kicking. He vaults off, turns over once above the greeting and
+   lands sitting on the J. He pushes his glasses up with one hand and catches the
+   pencil with the other, by which time it is the size of a pencil. `TIME` in `motion.ts` has every moment of it. A press, a key, the wheel or a finger ends
    it, even while it is still loading.
 3. After 2000 ms without the scene the visit gets the photograph.
 4. Pointing at a letter plays its act once, to the end, and fills the page with
@@ -58,24 +60,47 @@ screen tall.
 - **The g of "Enough" stands on its tail** like the letters beside it.
 - **The ball follows the scroll and has no smoothing of its own.** Lenis has
   already done that, and twice is late.
-- **Upright, a ruler holds up the shelf.** The pencil is in his hand.
+- **The greeting is a little further right** than the prototype has it, or he
+  would be sitting with his hair in it.
+- **He turns over round his middle, and a little higher**, so that neither his hair
+  nor his feet go through the words. The camera makes room for that, `FLIP` in
+  `frame.ts`, and on a phone it also keeps him under the top row.
+- **Two lines the prototype lost.** The pencil never left his hand on a throw,
+  because the lines that raised it were behind a comment. They are back.
+- **The box round a selected J has no top left corner.** It went through his face.
 
 ## How Jay is made
 
-Drawn as distances, not as a model file: `figure.ts` says how far any point is
-from him, and `mould.ts` finds the surface and takes its normals from the same
-sum, so he is smooth however few triangles he has. That runs in the worker.
-`boy.ts` paints the parts, puts his glasses on and works out where his elbows go,
-and `rider.ts` is everything he does. The pencil follows `grip`, an empty thing in
-his fist: `scribe.ts` flies it there and then holds on.
+Out of round things, like Pinch, and not from a model file. `face.ts` is his head:
+the lenses of his glasses are the whites of his eyes, and his hair is on a joint
+of its own that gets there a moment late. `boy.ts` is the rest of him. `limb.ts`
+makes the soft tubes: the ones that keep their shape, like a lock of hair, and the
+ones that are pulled again every frame, which are his arms and legs, so he has no
+elbows.
+
+What he does is in four files. `ride.ts` is the way through the air, his and the
+pencil's, and knows nothing about what he looks like. `pose.ts` is how he holds
+himself. `sparks.ts` is the streak, the ink where he catches it and the glint.
+`jay.ts` puts them together, once a frame.
+
+The pencil is one object from the sky to his hand. Its point is worked out from
+the greeting's place on the page, which is how the ink comes out of the tip at
+every width. The two ends of every curve are joined at the same speed (`glide` in
+`motion.ts`), so nothing starts or stops at a join. The only two sudden things are
+the landing and the catch.
 
 ## What cost the most to find
 
 - **An object for every point is slow.** `Pile` in `kit.ts` turns and paints in
   plain numbers. With a `Vector3` for each, joining things together took twice as
   long on a slow phone, before the first frame.
-- **The worker is two workers.** The letters and Pinch are in one, the globe and
-  Jay in the other, and they run at the same time.
+- **The worker is two workers.** The letters and Pinch are in one and the globe in
+  the other, and they run at the same time.
+- **Jay is made on the page**, in about 50 ms on a phone. Things there are two of
+  are made once, and the normals of his head come from a formula: three's
+  `computeVertexNormals()` was a seventh of all of it.
+- **One `ShapeGeometry` is 5 kB of download.** It brings a triangulator with it.
+  The glint on his glasses is eight triangles written out by hand.
 - **The number of lights never changes.** A lamp inside a hidden letter was one
   lamp fewer, so every shader was made again as each letter came up: half a
   second, twice, in the middle of the intro. The lamps are beside the letters
@@ -105,8 +130,8 @@ Snapdragon X laptop, headless Chrome on the real graphics card, production build
 | | |
 |---|---|
 | Download | 193 kB gzip with `three` and the worker, budget 195 |
-| At rest, laptop | 82 calls and 212k triangles, budget 180 and 240k |
-| The most on the way down | 109 calls and 239k triangles |
+| At rest, laptop | 93 calls and 209k triangles, budget 180 and 240k |
+| The most on the way down | 121 calls and 236k triangles |
 | Ready after the page appears, never visited | 0.6 to 0.7 s |
 | Same, phone with the CPU slowed 4 times | 0.9 to 1.2 s |
 | Intro, at rest, pointing, all the way down and up | 57 to 60 fps |

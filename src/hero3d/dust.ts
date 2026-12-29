@@ -5,7 +5,7 @@ import { clamp01, type Now } from "./motion";
 import { clay } from "./paint";
 import type { Fine } from "./props";
 
-/** A puff of dust wherever something lands. */
+/** A puff of dust wherever the ball lands. */
 const BITS = 9;
 const LASTS = 0.5;
 
@@ -21,7 +21,6 @@ export function makeDust(q: Fine) {
     if (ball.landings !== last) {
       if (last && ball.landings && dt) {
         since = 0;
-        group.scale.setScalar(1);
         group.position.set(ball.x, ball.y, ball.z);
       }
       last = ball.landings;
@@ -37,14 +36,5 @@ export function makeDust(q: Fine) {
       m.scale.setScalar((1 - a) * (i % 3 ? 1 : 1.5));
     });
   }
-  return {
-    group,
-    step,
-    /** and here is one */
-    at(x: number, y: number, z: number, size: number) {
-      since = 0;
-      group.scale.setScalar(size);
-      group.position.set(x, y, z);
-    },
-  };
+  return { group, step };
 }

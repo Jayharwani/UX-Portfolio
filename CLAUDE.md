@@ -25,11 +25,11 @@ What is particular to the comic:
 
 "Hi, I'm Jay.": J is a product designer, A is a coder, Y is a human, and the full
 stop is a ball that Pinch is holding still. It opens the page by dropping off the
-lens and ends the cover by landing back on it. Jay is a toy on a skateboard who
-rides in and catches the pencil that wrote the greeting.
+lens and ends the cover by landing back on it. Jay is a toy who writes the greeting
+with a pencil bigger than he is, vaults onto the hook of the J and catches it.
 
 - It is a separate chunk plus `three` and a worker, about 193 kB gzip together,
-  budget 195, and draws at most 239k triangles, budget 240k. Both are nearly full:
+  budget 195, and draws at most 236k triangles, budget 240k. Both are nearly full:
   something has to come out before anything else goes in. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
   be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
   for the other while somebody is reading.
@@ -38,13 +38,16 @@ rides in and catches the pencil that wrote the greeting.
   and they are out of date: `npm run build && npm run preview`, then
   `node scripts/stills.mjs`, which also takes the share card and prints where the
   words go for `.cx-still` in `comic-cover.css`.
-- `make.worker.ts` builds the letters, the globe, the words, Pinch and Jay, in two
-  workers at once. **Nothing it imports may import `three`**, or the worker
+- `make.worker.ts` builds the letters, the globe, the words and Pinch's shell, in
+  two workers at once. **Nothing it imports may import `three`**, or the worker
   carries a second copy of it. Do
   not call `computeVertexNormals()` on what `puff.ts` returns: the normals are
   relaxed on purpose.
-- **Jay is `figure.ts` (his shapes), `boy.ts` (his parts) and `rider.ts` (what he
-  does).** His shapes are distances, meshed by `mould.ts`; there is no model file.
+- **Jay is `face.ts` and `boy.ts` (his parts), `ride.ts` (his way through the air),
+  `pose.ts` (how he holds himself) and `jay.ts` (all of it, once a frame).** There
+  is no model file. The pencil is one object from the sky to his hand: never swap
+  it, hide it or stop it. He is a child of the J, so he squashes and stretches
+  with it.
 - **Every solid thing shares one material**, `toy()` in `kit.ts`. A second kind
   of material is another shader to compile, and that is spent out of the 2000 ms.
 - **Never hide or add a light.** One more or one fewer and every shader is made

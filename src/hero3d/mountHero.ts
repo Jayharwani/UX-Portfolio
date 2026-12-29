@@ -89,7 +89,6 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   let gone = -1;
   let cover = -1;
   let wrote = -1;
-  let writing = false;
   let shown = "";
   const trip = Number(far.dataset.to);
   /** Written into, and not replaced: a new piece of text would have the
@@ -129,10 +128,8 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   };
   /** taken with the camera at rest: on the way in they are other sizes */
   const measure = () => {
-    const air = hero.air();
-    stage.style.setProperty("--air", `${Math.round(air.high)}px`);
-    stage.style.setProperty("--unit", `${air.unit.toFixed(2)}px`);
-    hero.now.wide = hello.offsetWidth / air.unit;
+    stage.style.setProperty("--air", `${Math.round(hero.air())}px`);
+    hero.now.wide = hello.offsetWidth;
     halves = signs.map((el) => el.offsetWidth / 2 + 20);
     for (const [what, el] of spots) {
       const box = hero.outline(what);
@@ -156,7 +153,6 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     const over = now.intro ? 1 - span(now.clock, 0.02, 0.16) : span(now.dive, DOWN.lens - 0.003, DOWN.lens + 0.015);
     if (over !== cover) stage.style.setProperty("--cover", (cover = over).toFixed(3));
     if (now.wrote !== wrote) hello.style.setProperty("--wrote", (wrote = now.wrote).toFixed(3));
-    if (now.intro !== writing) stage.toggleAttribute("data-writing", (writing = now.intro));
     const km = Math.round(now.trip * trip).toLocaleString("en-US");
     if (km !== shown) count.data = shown = km;
   };
@@ -194,7 +190,10 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
       hero.poke(t);
       onMoment("poke");
     } else if (what === "jay") {
-      if (!still) hero.trick();
+      if (!still) {
+        hero.play();
+        hero.poke(t);
+      }
     } else if (!still) {
       hero.press(what);
       /* a finger cannot hover, so a tap is all of it */
@@ -297,8 +296,8 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     pointer?.stop();
     for (const type of SKIPS) window.removeEventListener(type, skip, { capture: true });
     document.removeEventListener("visibilitychange", hide);
-    for (const name of ["--gone", "--cover", "--air", "--unit"]) stage.style.removeProperty(name);
-    for (const name of ["data-gone", "data-writing"]) stage.removeAttribute(name);
+    for (const name of ["--gone", "--cover", "--air"]) stage.style.removeProperty(name);
+    stage.removeAttribute("data-gone");
     hero.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
@@ -327,7 +326,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   return {
     start() {
       canvas.addEventListener("webglcontextlost", lost);
-      pointer = watchPointer({ stage, canvas, still, scene: () => hero, onPick: pick, onUse: use });
+      pointer = watchPointer({ stage, canvas, still, scene: () => hero, onPick: pick, onUse: use, onMeet: () => hero.play() });
       size.observe(canvas);
       draw(0);
       if (still) return;

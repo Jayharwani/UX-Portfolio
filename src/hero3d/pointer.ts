@@ -18,17 +18,21 @@ interface Parts {
   scene(): HeroScene;
   onPick(what: Pick | null): void;
   onUse(what: Thing, how: { touch: boolean }): void;
+  /** the pointer has just got to Jay */
+  onMeet(): void;
 }
 /** the switch is in the J, Pinch is on the full stop, and Jay is only himself */
 const pickOf = (what: Thing | null): Pick | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what === "jay" ? null : what);
 
-export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Parts) {
+export function watchPointer({ stage, canvas, still, scene, onPick, onUse, onMeet }: Parts) {
   const ray = new THREE.Raycaster();
   const at = new THREE.Vector2();
   /** where the pointer is, -1 to 1 */
   const look = { x: 0, y: 0 };
   /** the last move, dealt with once a frame however many there were */
   let last: PointerEvent | null = null;
+  /** and what was under the one before it */
+  let over: Thing | null = null;
   /** a press that has already been used, to skip the intro */
   let spent: Event | null = null;
 
@@ -73,6 +77,8 @@ export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Par
       const what = under(last);
       [look.x, look.y] = [at.x, at.y];
       onPick(pickOf(what));
+      if (what === "jay" && over !== what && !still) onMeet();
+      over = what;
       canvas.style.cursor = what ? "pointer" : "";
     } else if (!listening) canvas.style.cursor = "";
     last = null;

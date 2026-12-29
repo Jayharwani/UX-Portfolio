@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { puck, roundBox } from "./forms";
 import { Pile, TOKENS as T, put, solid } from "./kit";
+import { sweep } from "./limb";
 import { clay, gloss } from "./paint";
 import type { Form } from "./puff";
 
@@ -15,7 +16,7 @@ const { PI } = Math;
 export type Fine = (n: number) => number;
 export const ball = (r: number, q: Fine, n = 28) => new THREE.SphereGeometry(r, q(n), q(n * 0.7));
 const tube = (at: [x: number, y: number][], r: number, along: number, q: Fine) =>
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(at.map(([x, y]) => new THREE.Vector3(x, y, 0))), q(along), r, q(14));
+  sweep(at.map(([x, y]) => [x, y, 0]), () => r, q(along), q(14));
 
 /** The light switch, which runs the sun. */
 export function toggle(q: Fine) {
@@ -32,15 +33,17 @@ export function toggle(q: Fine) {
 /** Product designer: a cursor. Its tip is at 0, 0. */
 export const cursor = ({ back, front }: { back: Form; front: Form }) => new Pile().add(back, gloss(T.ink)).add(front, gloss(T.paper), put([0, 0, 0.1])).mesh();
 
-/** and the box that comes up round a thing that has been selected */
+/** And the box that comes up round a thing that has been selected. Its top left
+ *  corner is left out: that is where Jay is, and it would go through him. */
 export function selection(wide: number, tall: number) {
+  const [over, below] = [wide * 0.17, tall * 0.44];
   const [line, knob] = [clay(T.blue, { glow: 0.55 }), clay(T.paper, { glow: 0.5 })];
   const p = new Pile();
-  for (const x of [0, wide]) p.add(roundBox(0.05, tall, 0.05, 0.01, 1), line, put([x, tall / 2, 0]));
-  for (const y of [0, tall]) p.add(roundBox(wide, 0.05, 0.05, 0.01, 1), line, put([wide / 2, y, 0]));
+  for (const [x, high] of [[0, below], [wide, tall]]) p.add(roundBox(0.05, high, 0.05, 0.01, 1), line, put([x, high / 2, 0]));
+  for (const [y, from] of [[0, 0], [tall, over]]) p.add(roundBox(wide - from, 0.05, 0.05, 0.01, 1), line, put([(wide + from) / 2, y, 0]));
   const [out, inn] = [roundBox(0.27, 0.27, 0.08, 0.03, 2), roundBox(0.17, 0.17, 0.1, 0.02, 2)];
   for (const x of [0, wide / 2, wide])
-    for (const y of [0, tall / 2, tall]) if (x !== wide / 2 || y !== tall / 2) p.add(out, line, put([x, y, 0.02])).add(inn, knob, put([x, y, 0.04]));
+    for (const y of [0, tall / 2, tall]) if ((x || !y) && (x !== wide / 2 || y !== tall / 2)) p.add(out, line, put([x, y, 0.02])).add(inn, knob, put([x, y, 0.04]));
   const m = p.mesh();
   m.castShadow = m.receiveShadow = false;
   return m;
@@ -90,16 +93,6 @@ export function pencil(h: number, q: Fine) {
     .add(new THREE.CylinderGeometry(0.18, 0.18, 0.16, q(28)), clay("#c9ccd6", { metal: 0.7, rough: 0.35 }), put([0, h + 0.5, 0]))
     .add(puck(0.17, 0.26, 0.07, q(32)), clay(T.coral), put([0, h + 0.7, 0]))
     .mesh();
-}
-/** and what holds the shelf up, when there is one */
-export function ruler(h: number) {
-  const p = new Pile().add(roundBox(0.5, h, 0.16, 0.05), gloss(T.red, { rough: 0.4 }), put([0, h / 2, 0]));
-  const mark = clay(T.paper);
-  for (let i = 1; i * 0.3 < h - 0.15; i++) {
-    const long = i % 4 ? 0.15 : 0.27;
-    p.add(roundBox(long, 0.045, 0.03, 0.012, 1), mark, put([-0.25 + 0.03 + long / 2, i * 0.3, 0.075]));
-  }
-  return p.mesh();
 }
 /** what J and A stand on when the page is held upright */
 export const shelf = () => new Pile().add(roundBox(8.7, 0.24, 2.3, 0.1), clay(T.paper)).mesh();

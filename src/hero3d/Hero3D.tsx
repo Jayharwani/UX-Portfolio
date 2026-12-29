@@ -95,7 +95,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
     };
   }, [surface, stage, intro, onAct, onNight, onGo, onFail, say]);
 
-  const names = { jay: "Ask Jay for a kickflip", pinch: "Poke Pinch the crab", switch: night ? "Turn the lights on" : "Turn the lights off" };
+  const names = { jay: "Get Jay to throw the pencil", pinch: "Poke Pinch the crab", switch: night ? "Turn the lights on" : "Turn the lights off" };
   return (
     <>
       <div className="cx-world" ref={host} data-up={up ? "" : undefined} />
