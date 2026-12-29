@@ -148,16 +148,16 @@ html:has(.cx) { scroll-behavior: auto; }
 /* ── and photographed ──────────────────────────────────────────────────── */
 /* The camera always gets 18.2 units by 10.9 in. The picture is as tall as that
    and a good deal wider, stands on the bottom of the screen, and everything on
-   it is placed in those units. */
-.cx-still {
-  --unit: min(100vw / 18.2, var(--tall-as) / 10.9);
-  --air: calc(var(--tall-as) - var(--unit) * 8.4);
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  animation: cx-fade 0.2s both;
-}
-.cx-still img { position: absolute; left: 50%; bottom: 0; width: auto; height: calc(var(--unit) * 10.9); translate: -50% 0; mask-image: linear-gradient(transparent, #000 5%); }
+   it is placed in those units. scripts/stills.mjs prints the numbers. */
+.cx-hero[data-hero="still"] { --unit: min(100vw / 18.2, var(--tall-as) / 10.9); }
+.cx-still { --air: calc(var(--tall-as) - var(--unit) * 8.2); position: absolute; inset: 0; overflow: clip; animation: cx-fade 0.2s both; }
+.cx-still img { position: absolute; left: 50%; bottom: 0; width: auto; max-width: none; height: calc(var(--unit) * 10.9); translate: -50% 0; mask-image: linear-gradient(transparent, #000 5%); }
+.cx-still .cx-hi { left: calc(50% - var(--unit) * 7.11); top: auto; bottom: calc(var(--unit) * 8.19); }
+.cx-hero[data-hero="still"] .cx-who li { left: calc(50% + var(--unit) * var(--x)); top: auto; bottom: calc(var(--unit) * var(--y)); transform: translate(-50%, 100%); }
+.cx-who [data-sign="J"] { --x: -5.64; --y: 1.84; }
+.cx-who [data-sign="A"] { --x: -1.46; --y: 1.94; }
+.cx-who [data-sign="Y"] { --x: 2.82; --y: 2.04; }
+.cx-who [data-sign="dot"] { --x: 6.87; --y: 2.14; }
 
 /* ── the toys that fall into the pages ─────────────────────────────────── */
 .cx-toy { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; will-change: transform; }
@@ -192,7 +192,8 @@ html:has(.cx) { scroll-behavior: auto; }
      first page comes up over it. They overlap by a little, while there is only
      colour */
   .cx-hero { height: calc(var(--tall-as) + 252vh); }
-  .cx-hero[data-hero="still"] { height: calc(var(--tall-as) + 100vh); }
+  /* and the line along the top of it is not on the screen until it is on its way */
+  .cx-hero[data-hero="still"] { height: calc(var(--tall-as) + 100vh + 8px); }
   /* pages do not start on whole pixels, and half of one is enough to see the
      line along the top. They stick, so landing a little too far is just right */
   .cx-turn, #work { scroll-margin-top: -2px; }
@@ -210,6 +211,7 @@ html:has(.cx) { scroll-behavior: auto; }
   @media (max-width: 900px) { .cx-hold { height: 128vh; } }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cx-hero { --tall-as: calc(max(100svh, 330px) + 8px); }
   .cx-hold { display: none; }
 }
 
@@ -223,8 +225,11 @@ html:has(.cx) { scroll-behavior: auto; }
   .cx-go { text-align: left; }
   .cx-go b { display: inline-block; margin: 0.35em 0.5em 0 0; }
   .cx-go > span { display: inline; }
-  .cx-still { --unit: min(100vw / 9.7, var(--tall-as) / 21.5); --air: calc(var(--tall-as) - var(--unit) * 17.6); }
+  .cx-hero[data-hero="still"] { --unit: min(100vw / 9.7, var(--tall-as) / 21.5); }
+  .cx-hero[data-hero="still"] .cx-who li { transform: none; }
+  .cx-still { --air: calc(var(--tall-as) - var(--unit) * 18.15); }
   .cx-still img { height: calc(var(--unit) * 21.5); }
+  .cx-still .cx-hi { left: calc(50% - var(--unit) * 3.41); bottom: calc(var(--unit) * 18.15); }
 }
 
 /* a phone on its side */
