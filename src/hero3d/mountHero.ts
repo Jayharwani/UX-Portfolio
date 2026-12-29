@@ -1,9 +1,10 @@
 import { gsap } from "gsap";
 import type { WebGLRenderer } from "three";
-import type { Key } from "./letters";
+import { KEYS, type Key } from "./letters";
 import type { Made } from "./make.worker";
 import { TIME, clamp01, near } from "./motion";
 import { keepPace } from "./pace";
+import type { Photo } from "./photo";
 import { watchPointer } from "./pointer";
 import { createRenderer, createScene, type HeroScene, type Thing } from "./scene";
 
@@ -42,6 +43,8 @@ interface Options {
   onPick(key: Key | null): void;
   onOpen(key: Key, byKeyboard: boolean): void;
   onMoment(m: Moment): void;
+  /** each of the four toys, once, soon after the intro */
+  onPhoto(k: Key, photo: Photo): void;
   onLost(): void;
 }
 
@@ -50,7 +53,7 @@ const CAP = 1.75;
 const FLY = 0.95;
 const SKIPS = ["click", "keydown", "wheel", "touchmove"] as const;
 
-export async function mountHero({ host, stage, surface, hello, spots, made, light, by, intro, onFilm, onNight, onPick, onOpen, onMoment, onLost }: Options) {
+export async function mountHero({ host, stage, surface, hello, spots, made, light, by, intro, onFilm, onNight, onPick, onOpen, onMoment, onPhoto, onLost }: Options) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -83,6 +86,10 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   let watched = false;
   /** was it, last frame? A skip lands between two of them */
   let playing = false;
+  /** the toys that have not had their picture taken, and when to take the next:
+   *  one every quarter of a second in which nothing else is going on */
+  const shy: Key[] = still ? [] : [...KEYS];
+  let calm = 0;
   const pace = keepPace((level) => {
     if (level > 1) return hero.ease(level);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
@@ -203,6 +210,12 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     now.dive = Math.max(down, opening);
     pointer?.follow(!playing && now.dive < 0.1);
     if (now.dive > 0.1 && !opening) pick(null);
+    if (now.intro || now.pick || now.night > 0.01) calm = t + 0.4;
+    else if (shy.length && t > calm) {
+      calm = t + 0.25;
+      const k = shy.shift()!;
+      onPhoto(k, hero.photograph(k));
+    }
     now.look.x = near(now.look.x, pointer?.look.x ?? 0, 3.7, dt);
     now.look.y = near(now.look.y, pointer?.look.y ?? 0, 3.7, dt);
     draw(dt);

@@ -19,11 +19,14 @@ export function SiftToy() {
   const done = step === BANDS.length - 1;
   return (
     <div className="cx-sift">
-      {/* the key is what replays the shake: same sieve, new element */}
-      <div className="cx-sieve" key={step} data-shake={step ? "" : undefined} data-done={done ? "" : undefined} aria-hidden="true">
-        <div className="cx-pile cx-pile-lost">{pile(lost, band.left)}</div>
-        <div className="cx-pile">{pile(band.left)}</div>
-        <span className="cx-mesh" />
+      {/* what the 3D one lands on, so it has to stay the same element */}
+      <div className="cx-sieve-place">
+        {/* the key is what replays the shake: same sieve, new element */}
+        <div className="cx-sieve" key={step} data-shake={step ? "" : undefined} data-done={done ? "" : undefined} aria-hidden="true">
+          <div className="cx-pile cx-pile-lost">{pile(lost, band.left)}</div>
+          <div className="cx-pile">{pile(band.left)}</div>
+          <span className="cx-mesh" />
+        </div>
       </div>
       <p className="cx-sift-count" role="status">
         <b className="cx-letters">{band.n}</b>

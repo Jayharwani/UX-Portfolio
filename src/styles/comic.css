@@ -492,7 +492,8 @@
 
 .cx-sift { position: absolute; inset: 22% 8% 6% 12%; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; gap: 12px; }
 /* a bowl with a mesh bottom: what is left sits in it, the rest drops through */
-.cx-sieve { position: relative; align-self: end; display: grid; justify-items: center; width: min(100%, 268px); pointer-events: none; }
+.cx-sieve-place { align-self: end; width: min(100%, 268px); }
+.cx-sieve { position: relative; display: grid; justify-items: center; pointer-events: none; }
 .cx-sieve[data-shake] { animation: cx-jolt 0.4s linear; }
 .cx-mesh { width: 100%; height: 44px; margin-top: -16px; z-index: 1; border: 6px solid var(--ink); border-radius: 8px 8px 60px 60px; background: repeating-linear-gradient(45deg, transparent 0 7px, var(--ink) 7px 9px), repeating-linear-gradient(-45deg, transparent 0 7px, var(--ink) 7px 9px), var(--orange); }
 .cx-mesh::before, .cx-mesh::after { content: ""; position: absolute; bottom: 28px; width: 40px; height: 12px; border: 5px solid var(--ink); border-radius: 8px; background: var(--red); }
@@ -649,7 +650,7 @@
   .cx-h2 { font-size: 5vw; }
   .cx-hook { font-size: 1.6vw; }
   .cx-strip { height: min(29vw, 54svh); --cut: 2vw; }
-  .cx-sieve { width: min(100%, 15vw); }
+  .cx-sieve-place { width: min(100%, 15vw); }
   .cx-sift-count b { font-size: 3.9vw; }
   .cx-note { font-size: 1.15vw; }
   .cx-note b { font-size: 5vw; }

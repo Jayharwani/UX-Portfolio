@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pinch } from "./Pinch";
 import { Fork, Lens } from "./Held";
 
@@ -9,30 +10,38 @@ import { Fork, Lens } from "./Held";
    you can play with.
    -------------------------------------------------------------------------- */
 
-/** a burger that will not say what is in it. One group per layer, bottom up,
- *  so that it can be built. */
+/** Each layer is in two groups, because there are two ways for it to arrive:
+ *  the outer one when it falls in by itself, the inner one when the 3D burger
+ *  has brought them all and only has to open. */
+const Layer = ({ children }: { children: ReactNode }) => (
+  <g className="cx-layer">
+    <g>{children}</g>
+  </g>
+);
+
+/** a burger that will not say what is in it, bottom up, so it can be built */
 export function Burger() {
   return (
     <svg className="cx-art cx-burger" viewBox="0 0 300 300" aria-hidden="true" focusable="false">
-      <g>
+      <Layer>
         <path className="ob ob-sun" d="M46 224H254V240Q254 264 226 264H74Q46 264 46 240Z" />
-      </g>
-      <g>
+      </Layer>
+      <Layer>
         <path className="ob ob-brown" d="M46 190H254Q264 190 264 206T254 222H46Q36 222 36 206T46 190Z" />
         <path className="ob ob-orange" d="M52 188H248L212 216L176 190L150 206L120 188Z" />
-      </g>
-      <g>
+      </Layer>
+      <Layer>
         <path className="ob ob-green" d="M36 170Q56 192 76 174T116 176T156 174T196 176T236 174T264 172Q264 190 246 190H54Q36 190 36 170Z" />
-      </g>
-      <g>
+      </Layer>
+      <Layer>
         <path className="ob ob-sun" d="M46 158Q46 88 150 88T254 158Q254 168 242 168H58Q46 168 46 158Z" />
         <path className="ob-seed" d="M104 124l8-6M146 112l9-2M186 122l9 4M126 142l8-3M168 142l8 2" />
-      </g>
-      <g>
+      </Layer>
+      <Layer>
         <path className="ob-line" d="M150 92V34" />
         <path className="ob ob-paper" d="M150 26H236L220 48L236 70H150Z" />
         <text className="ob-word ob-word-ink" x="186" y="58" textAnchor="middle">???</text>
-      </g>
+      </Layer>
     </svg>
   );
 }

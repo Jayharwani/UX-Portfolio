@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Bubble } from "../components/comic/Bubble";
 import { projectOf, SPOTS, type Letter } from "../components/comic/whose";
+import { dropIn } from "../components/comic/dropins";
 import { useSpeech } from "../components/comic/speech";
 import { introPlayed, pressed } from "../components/comic/visit";
 import { jumpTo } from "../components/comic/turn";
@@ -41,10 +42,16 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
   useEffect(() => {
     let over = false;
     let hero: MountedHero | undefined;
+    /** how to take each fallen toy back out of the page */
+    const toys: (() => void)[] = [];
+    const tidy = () => {
+      hero?.dispose();
+      for (const remove of toys.splice(0)) remove();
+    };
     const fail = () => {
       if (over) return;
       over = true;
-      hero?.dispose();
+      tidy();
       onFail();
     };
     const by = performance.now() + READY_BY - 200;
@@ -68,6 +75,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
         onPick,
         onOpen: (key, byKeyboard) => jumpTo(projectOf(key).key, byKeyboard),
         onMoment: say,
+        onPhoto: (letter, photo) => toys.push(dropIn(letter, photo)),
         onLost: fail,
       });
       if (over) return mounted.dispose();
@@ -82,7 +90,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
     return () => {
       over = true;
       window.clearTimeout(never);
-      hero?.dispose();
+      tidy();
     };
   }, [surface, stage, intro, onAct, onNight, onPick, onFail, say]);
 

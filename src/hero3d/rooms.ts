@@ -123,5 +123,7 @@ export function makeRooms(rooms: Record<Key, Room>, at: Places, q: Fine, light: 
   const from = new THREE.Vector3();
   /** how far a letter is from where it stands */
   const moved = (k: Key) => from.set(letters[k].position.x - at[k][0], letters[k].position.y - at[k][1], letters[k].position.z);
-  return { letters, walls, lever: lever.group, boxes, moved, step };
+  /** the thing in each room that is worth a picture of its own */
+  const toys: Record<Key, THREE.Object3D[]> = { J: [lunch.group], A: [net, pile], Y: [liar.group], dot: [stop.group] };
+  return { letters, walls, toys, lever: lever.group, boxes, moved, step };
 }

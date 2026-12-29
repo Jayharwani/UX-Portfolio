@@ -156,6 +156,12 @@ html:has(.cx) { scroll-behavior: auto; }
 .cx-still [data-letter="dot"] { --x: 14.14; --y: 3.42; --w: 1.96; --h: 4; }
 .cx-still .cx-hi { left: calc(var(--unit) * 1.75); top: auto; bottom: calc(100% - var(--unit) * 2.19); }
 
+/* ── the toys that fall into the pages ─────────────────────────────────── */
+.cx-toy { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.cx-toy[data-gone] { visibility: hidden; }
+[data-lands] { opacity: 0; transform-origin: 50% 100%; }
+[data-lands][data-landed] { opacity: 1; }
+
 /* ── a boat, on the back cover ─────────────────────────────────────────── */
 .cx-water { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cx-boat { position: absolute; z-index: 2; left: 0; top: 0; width: var(--boat); aspect-ratio: 3 / 2; transform-origin: 50% 74%; will-change: transform; }

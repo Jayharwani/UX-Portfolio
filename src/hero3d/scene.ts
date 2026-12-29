@@ -7,6 +7,7 @@ import { makeLens, placesFor } from "./lens";
 import { DEPTH, KEYS, LETTERS, type Key } from "./letters";
 import type { Made } from "./make.worker";
 import { TIME, clamp01, lerp, near, smooth, span, type Now } from "./motion";
+import { takePhoto } from "./photo";
 import { makeRooms } from "./rooms";
 import { makeScribe } from "./scribe";
 import { shelf, type Fine } from "./toys";
@@ -23,10 +24,12 @@ export type Thing = Key | "switch" | "pinch";
    looks down negative z.
    -------------------------------------------------------------------------- */
 
-/** One renderer for as long as there is a canvas. A second one on the same
+/** `alpha` is for the cut-outs in photo.ts: every normal frame is opaque.
+ *
+ *  One renderer for as long as there is a canvas. A second one on the same
  *  canvas believes everything the first one uploaded is still there. */
 export function createRenderer(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("webgl2", { alpha: false, antialias: true, stencil: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
+  const context = canvas.getContext("webgl2", { alpha: true, antialias: true, stencil: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
   if (!context) throw new Error("no fast WebGL 2");
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -169,6 +172,8 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       renderer.shadowMap.needsUpdate = now.night < 1;
       renderer.render(scene, camera);
     },
+    /** a cut-out of the toy in a room. The burger sets off nearest to you */
+    photograph: (k: Key) => takePhoto(renderer, scene, rooms.toys[k], k === "J" ? 900 : 640),
     /** the switch, then Pinch, then the letters: the switch is inside the J */
     hit(from: THREE.Ray): Thing | null {
       if (meets(from, lever, rooms.lever) < Infinity) return "switch";

@@ -27,7 +27,26 @@ function scene(turn: HTMLElement, frame: number, row: boolean) {
 export const ACTS: Record<string, Act> = {
   healthy(turn, row) {
     const q = gsap.utils.selector(turn);
-    scene(turn, 0, row).from(q(".cx-burger > g"), { y: -330, rotate: (i: number) => [0, 9, -12, 8, -9][i % 5], transformOrigin: "50% 50%", ease: "bounce.out", stagger: 0.16 });
+    const layers = q<SVGGElement>(".cx-layer > g");
+    const flag = layers.pop()!;
+    const defaults = { duration: 0.5, ease: "bounce.out" };
+    const built = gsap.timeline({ paused: true, defaults }).from(q(".cx-layer"), { y: -330, rotate: (i: number) => [0, 9, -12, 8, -9][i % 5], transformOrigin: "50% 50%", stagger: 0.16 });
+    /* if the 3D one has landed they are all here already. It opens, as that one
+       does, shuts again, and all you learn is on the flag */
+    const opened = gsap
+      .timeline({ paused: true, defaults })
+      .fromTo(layers, { y: 0 }, { y: (i: number) => i * -21, rotate: (i: number) => [0, 2, -3, 5][i], transformOrigin: "50% 50%", ease: "power2.out" })
+      .to(layers, { y: 0, rotate: 0, stagger: 0.05 })
+      .from(flag, { y: -330, rotate: -9, transformOrigin: "50% 50%" }, "<0.2");
+    const lunch = scene(turn, 0, row).to({}, { duration: 1 });
+    const eat = () => {
+      const p = lunch.progress();
+      const brought = turn.hasAttribute("data-toy");
+      built.progress(brought ? 1 : p);
+      opened.progress(brought ? gsap.utils.clamp(0, 1, (p - 0.3) / 0.6) : 1);
+    };
+    lunch.eventCallback("onUpdate", eat);
+    eat();
     scene(turn, 2, row)
       .from(q(".cx-solo"), { yPercent: 84, ease: "back.out(1.7)" }, 0.1)
       .from(q(".cx-burst"), { scale: 0.2, rotate: -200, opacity: 0, ease: "back.out(2)" }, 0.45);
