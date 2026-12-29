@@ -213,14 +213,14 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     async ready(by: number) {
       renderer.shadowMap.needsUpdate = true;
       await renderer.compileAsync(scene, camera);
-      const hidden: THREE.Object3D[] = [];
+      const before: [THREE.Object3D, boolean, boolean][] = [];
       scene.traverse((o) => {
-        if (!o.visible) hidden.push(o);
+        before.push([o, o.visible, o.frustumCulled]);
         o.visible = true;
         o.frustumCulled = false;
       });
       renderer.render(scene, camera);
-      for (const o of hidden) o.visible = false;
+      for (const [o, visible, culled] of before) Object.assign(o, { visible, frustumCulled: culled });
       /* the card does all that in its own time. Start before it has finished
          and the intro stands still for a quarter of a second. That is worth
          waiting for only while there is time: a stutter beats no 3D at all */

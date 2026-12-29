@@ -29,9 +29,11 @@ interface Landing {
   aside?: number;
   /** a button is always there to be pressed, so it only feels the bump */
   stays?: boolean;
+  /** what is above its page is the cover, which it has no business being over */
+  first?: boolean;
 }
 const LANDINGS: Record<IssueKey, Landing> = {
-  healthy: { art: ".cx-burger", part: [0.12, 0.29, 0.76, 0.59], fit: 1.04, big: 2.6 },
+  healthy: { art: ".cx-burger", part: [0.12, 0.29, 0.76, 0.59], fit: 1.04, big: 2.6, first: true },
   friction: { art: ".cx-sieve-place", fit: 1.5, aside: 0.17, big: 1.6 },
   headroom: { art: ".cx-liar", part: [0.09, 0.285, 0.57, 0.54], fit: 1.06, big: 1.7 },
   bumper: { art: ".cx-pause-row", aim: ".cx-btn-red", fit: 0.6, big: 2.2, stays: true },
@@ -51,7 +53,7 @@ function fallOf(deep: number) {
 }
 
 export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void {
-  const { art: name, aim, part = [0, 0, 1, 1], fit, big, aside = 0, stays } = LANDINGS[key];
+  const { art: name, aim, part = [0, 0, 1, 1], fit, big, aside = 0, stays, first } = LANDINGS[key];
   const turn = document.getElementById(key);
   const card = turn?.querySelector<HTMLElement>(".cx-card");
   const art = turn?.querySelector<HTMLElement>(name);
@@ -84,7 +86,7 @@ export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void 
     const goal = wanted();
     /* no faster than something that size would fall */
     q += min(2.2 * dt, max(-3 * dt, (goal - q) * (1 - exp(-9 * dt))));
-    if (abs(goal - q) < 0.004) q = goal;
+    if (abs(goal - q) < 0.004 || (first && !goal)) q = goal;
     settle(q > 0.985);
     const on = aim ? art.querySelector(aim) : art;
     const show = q > 0 && !landed && !!on;
@@ -124,8 +126,11 @@ export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void 
       near = e.isIntersecting;
       /* before anything has been moved in this frame, so that asking where
          things are does not make the browser work it out twice */
-      if (near) gsap.ticker.add(tick, false, true);
-      else gsap.ticker.remove(tick);
+      if (near) return void gsap.ticker.add(tick, false, true);
+      /* a jump can leave one in the air, with nobody to bring it down */
+      gsap.ticker.remove(tick);
+      settle((q = wanted()) > 0.985);
+      toy.dataset.gone = "";
     },
     { rootMargin: "60% 0px" },
   );

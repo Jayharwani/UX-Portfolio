@@ -63,7 +63,7 @@ function corners(loop: Loop, hole: boolean): Corner[] {
   });
 }
 
-const STEPS = 4;
+const STEPS = 3;
 export function carve(shapes: Outline[], { deep, round, grow = 0 }: Cut): Form {
   const position: number[] = [];
   const normal: number[] = [];

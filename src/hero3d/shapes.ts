@@ -31,7 +31,7 @@ export interface Glyph extends Form {
 export function spell(light: boolean): Glyph[][] {
   return SENTENCE.map(({ wide, letters }) =>
     letters.map((d) => {
-      const shapes = outlines(d, light ? 3 : 5);
+      const shapes = outlines(d, light ? 3 : 4);
       const across = shapes[0].outer.filter((_, i) => i % 2 === 0);
       const middle = (Math.min(...across) + Math.max(...across)) / 2;
       const move = (l: number[]) => l.map((v, i) => (i % 2 ? v : v - middle) / 1000);
