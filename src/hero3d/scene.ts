@@ -31,6 +31,9 @@ export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { wid
      washes the palette out */
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
+  /* asking after errors makes the browser stop and finish every shader there
+     and then, which costs a third of a second at the worst possible moment */
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 200);

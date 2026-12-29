@@ -58,6 +58,8 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
   let t = intro ? 0 : 4;
   let running = false;
   let replayed = false;
+  /** was it, last frame? A skip lands between two of them */
+  let playing = intro;
   let look = { x: 0, y: 0 };
   let moved = 0;
   /** the last pointer move, dealt with once a frame however many there were */
@@ -89,10 +91,19 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
     ray.setFromCamera(ndc, hero.camera);
     ray.ray.intersectPlane(wall, hit);
   };
-  const letterAt = () => hero.letters.find((l) => l.group.visible && ray.intersectObject(l.group, true).length);
+  const letterAt = () => {
+    const up = hero.letters.filter((l) => l.group.visible);
+    const exact = up.find((l) => ray.intersectObject(l.group, true).length);
+    if (exact) return exact;
+    /* a finger is not that exact: the gap inside an M is still the M, and the
+       full stop is worth twelve pixels in every direction */
+    const least = (12 * hero.layout.viewHeight) / high;
+    return up.find((l) => Math.abs(hit.x - l.at3.x) < Math.max(l.wide / 2, least) && Math.abs(hit.y - l.at3.y) < Math.max(l.tall / 2, least));
+  };
   const pinchAt = () => ray.intersectObject(hero.pinch, true).length > 0;
   const sail = (x: number) => {
-    const most = hero.layout.viewWidth * 0.27;
+    /* upright, the boat is nearly as wide as the screen and has less room */
+    const most = hero.layout.viewWidth * (hero.layout.portrait ? 0.13 : 0.27);
     st.goal = Math.min(most, Math.max(-most, x));
   };
   const follow = (e: PointerEvent) => {
@@ -160,9 +171,9 @@ export async function mountHero({ host, stage, surface, tagline, forms, light, i
     const ease = 1 - Math.exp(-dt * 4.4);
     st.look.x += (look.x - st.look.x) * ease;
     st.look.y += (look.y - st.look.y) * ease;
-    const playing = st.clock < 90;
     draw(dt);
     if (playing && !st.intro) settled();
+    playing = st.intro;
     if (!st.intro && !pace.done) watch(delta);
   };
   let greeted = !intro;

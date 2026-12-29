@@ -31,6 +31,7 @@ export interface Balloon extends Thing {
   at3: THREE.Vector3;
   speed: THREE.Vector3;
   tall: number;
+  wide: number;
   phase: number;
   popped: number;
   /** how big it is this frame, as a share of itself */
@@ -59,7 +60,7 @@ export function makeHeadline(scene: THREE.Scene, forms: Forms) {
     for (const g of shapes.get(ch)!) group.add(inked(g, i >= RED ? red : paper, line));
     scene.add(group);
     const v = () => new THREE.Vector3();
-    return [{ ...thing(), char: ch, red: i >= RED, group, home: v(), arc: v(), turn: 0, at3: v(), speed: v(), tall: 0, phase: i * 1.7, popped: -9, size: 1 }];
+    return [{ ...thing(), char: ch, red: i >= RED, group, home: v(), arc: v(), turn: 0, at3: v(), speed: v(), tall: 0, wide: 0, phase: i * 1.7, popped: -9, size: 1 }];
   });
 
   return {
@@ -83,6 +84,7 @@ export function makeHeadline(scene: THREE.Scene, forms: Forms) {
           o.arc.set(Math.sin(a) * title.arc, o.y, (1 - Math.cos(a)) * title.arc);
           o.turn = -a * 0.75;
           o.tall = (bb[3] - bb[1]) * scale;
+          o.wide = (bb[2] - bb[0]) * scale;
           o.at3.copy(o.arc);
           o.speed.setScalar(0);
         }

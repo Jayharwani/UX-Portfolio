@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Bubble } from "../components/comic/Bubble";
 import { useSpeech } from "../components/comic/speech";
+import { fetchHero, isLight } from "./fetch";
 import type { MountedHero } from "./mountHero";
 
 /* --------------------------------------------------------------------------
@@ -48,9 +49,7 @@ export function Hero3D({ stage, tagline, intro, onPlay, onFail }: Props) {
     const late = window.setTimeout(fail, READY_BY);
 
     const mount = async () => {
-      const light = Math.min(window.screen.width, window.screen.height) < 600;
-      const [{ mountHero }, { loadForms }] = await Promise.all([import("./mountHero"), import("./forms")]);
-      const forms = await loadForms(light);
+      const [{ mountHero }, forms] = await fetchHero();
       if (over) return;
       let width = 0;
       const made = await mountHero({
@@ -59,7 +58,7 @@ export function Hero3D({ stage, tagline, intro, onPlay, onFail }: Props) {
         surface: surface.current!,
         tagline: tagline.current!,
         forms,
-        light,
+        light: isLight(),
         intro,
         onMoment: say,
         onLost: fail,
