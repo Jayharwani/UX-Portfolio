@@ -4,7 +4,7 @@ import { TOKENS as T } from "./kit";
 /* --------------------------------------------------------------------------
    A CUT-OUT OF ONE TOY.
 
-   Taken from the running scene and in its own light, so there is no picture to
+   Taken in the running scene and in its own light, so there is no picture to
    download and none to keep up to date. The page drops these into the
    chapters. Take one just before a normal frame: that frame paints over it, in
    the same turn, and nobody sees a flash.
@@ -46,24 +46,15 @@ export function takePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, toy
      a good deal bigger than it is */
   const seen = new THREE.Box2();
   const at = new THREE.Vector3();
-  const place = new THREE.Matrix4();
   const mine = new Set<THREE.Object3D>();
   for (const part of toy) {
     part.traverse((o) => {
       mine.add(o);
       if (!(o instanceof THREE.Mesh)) return;
       const points = o.geometry.attributes.position;
-      const many = o instanceof THREE.InstancedMesh ? o.count : 1;
-      for (let n = 0; n < many; n++) {
-        place.copy(o.matrixWorld);
-        if (o instanceof THREE.InstancedMesh) {
-          o.getMatrixAt(n, place);
-          place.premultiply(o.matrixWorld);
-        }
-        for (let i = 0; i < points.count; i += 3) {
-          at.fromBufferAttribute(points, i).applyMatrix4(place).project(eye);
-          seen.expandByPoint(at as unknown as THREE.Vector2);
-        }
+      for (let i = 0; i < points.count; i += 3) {
+        at.fromBufferAttribute(points, i).applyMatrix4(o.matrixWorld).project(eye);
+        seen.expandByPoint(at as unknown as THREE.Vector2);
       }
     });
   }

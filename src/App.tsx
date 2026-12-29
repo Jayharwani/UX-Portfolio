@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router";
 import { lazy, Suspense } from "react";
 import { ScrollToTop } from "./components/ScrollToTop";
-import { Boot } from "./components/comic/Boot";
 import { can3D, listenEarly, wantsIntro } from "./components/comic/visit";
 import { fetchHero } from "./hero3d/fetch";
 
@@ -21,15 +20,13 @@ const HomeComic = lazy(() => {
 });
 
 function RouteFallback() {
-  /* the homepage opens at night on a light switch, or on any visit after the
-     first in daylight, so its loading frame is that and not a black screen with
-     a word on it. Of the case studies one is light, and the page being left
-     dissolves into this frame, so it has to be the right one of the two */
+  /* the homepage opens on a lilac ball that is right up against the lens, and
+     on any visit after the first in daylight, so its loading frame is that and
+     not a black screen with a word on it. Of the case studies one is light, and
+     the page being left dissolves into this frame, so it has to be the right
+     one of the two */
   const { pathname } = useLocation();
-  if (pathname === "/") {
-    const night = can3D() && wantsIntro();
-    return <div style={{ position: "relative", overflow: "hidden", height: "max(100svh, 330px)", background: night ? "#1B2152" : "#FFC93C" }}>{night ? <Boot /> : null}</div>;
-  }
+  if (pathname === "/") return <div style={{ height: "max(100svh, 330px)", background: can3D() && wantsIntro() ? "#C9A7FF" : "#FFC93C" }} />;
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: pathname === "/headroom" ? "#F7F8F7" : "#05070C" }}>
       <span

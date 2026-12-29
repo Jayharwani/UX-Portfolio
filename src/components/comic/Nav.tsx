@@ -1,19 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { Film } from "./Film";
+import { travel } from "./turn";
+
+/** From the cover there is a ball to watch on the way. From anywhere else it is
+ *  only a link. */
+const toWork = (e: MouseEvent) => {
+  if (window.scrollY > window.innerHeight) return;
+  /* or Lenis hears it as well, and takes its own time */
+  e.stopPropagation();
+  travel("work", 1.8, false);
+};
 
 /** Two places to go and the way back to the top. It tucks away while you are
  *  reading down the page and comes back the moment you turn round, so it is
  *  never parked on top of a frame. */
 export function Nav() {
   const [away, setAway] = useState(false);
-  /* over the cover it is three words; it only needs boxes round them once
-     there is something underneath */
+  /* over the cover it is only words, and needs boxes round them once there is
+     something to read underneath. The film goes when the cover's words do */
   const [bare, setBare] = useState(true);
+  const [top, setTop] = useState(true);
 
   useEffect(() => {
     let last = window.scrollY;
     const on = () => {
       const y = window.scrollY;
-      setBare(y < 60);
+      setBare(y < window.innerHeight * 1.45);
+      setTop(y < 40);
       /* a few pixels of grace, or a thumb resting on the glass flickers it */
       if (Math.abs(y - last) < 8) return;
       setAway(y > last && y > Math.min(120, window.innerHeight * 0.15));
@@ -24,12 +37,13 @@ export function Nav() {
   }, []);
 
   return (
-    <header className="cx-nav" data-away={away ? "" : undefined} data-bare={bare ? "" : undefined}>
+    <header className="cx-nav" data-away={away ? "" : undefined} data-bare={bare ? "" : undefined} data-top={top ? "" : undefined}>
       <a className="cx-btn cx-btn-sun" href="#top">
         Jay Harwani
       </a>
       <nav aria-label="Primary">
-        <a className="cx-btn" href="#work">
+        <Film />
+        <a className="cx-btn" href="#work" onClick={toWork}>
           Work
         </a>
         <a className="cx-btn" href="#hello">

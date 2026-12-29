@@ -1,27 +1,30 @@
 import { useCallback, useRef, useState } from "react";
 import { Hero3D } from "../../hero3d/Hero3D";
-import { Boot } from "./Boot";
-import { Film } from "./Film";
 import { HeroStill } from "./HeroStill";
-import { projectOf, type Letter } from "./whose";
+import { Signs } from "./Signs";
+import { travel } from "./turn";
 import { can3D, wantsIntro } from "./visit";
 
 /* --------------------------------------------------------------------------
    THE COVER.
 
-   His name is a house, and the work lives in it. Three hollow letters and a
-   full stop stand on a studio floor, each one a room in the colour of a
-   project, with a toy in it that explains the project. It is the introduction
-   and the table of contents at once.
+   Hi, I'm JAY, and the full stop is the star of it. It opens the page by
+   falling off the lens, wakes the three letters, and comes to rest at the end
+   of his name with a crab on top. On scroll it goes down three steps, over
+   "Enough about me", and lands on the lens again: the screen is lilac, and so
+   is the first chapter.
 
    What is in this file is what every version of it shares. The stage is held
-   still inside a taller section, so that scrolling flies the camera into the J,
-   and the first page is the colour of the room it ends up in.
+   still inside a much taller section, and how far down that you are is where
+   the ball is.
    -------------------------------------------------------------------------- */
 
-/** wait: only the switch, until the scene is built. film: the intro is flying.
+/** wait: flat lilac, until the scene is built. film: the intro is playing.
  *  ready: it is yours */
 type Act = "wait" | "film" | "ready";
+
+/** long enough to watch all of it, or, with nothing to watch, not */
+const DOWN = { "3d": 3.4, still: 0.9 };
 
 export function Hero() {
   const surface = useRef<HTMLDivElement>(null);
@@ -29,52 +32,27 @@ export function Hero() {
   const [deep, setDeep] = useState(can3D);
   const [intro] = useState(() => can3D() && wantsIntro());
   const [act, setAct] = useState<Act>(intro ? "wait" : "ready");
-  const [night, setNight] = useState(intro);
-  const [picked, setPicked] = useState<Letter | null>(null);
+  const [night, setNight] = useState(false);
   const flatten = useCallback(() => {
     setDeep(false);
     setAct("ready");
     setNight(false);
-    setPicked(null);
   }, []);
-  const project = picked && projectOf(picked);
+  const kind = deep ? "3d" : "still";
+  const go = useCallback((byKeyboard = false) => travel("work", DOWN[kind], byKeyboard), [kind]);
 
   return (
-    <section className="cx-hero" id="top">
+    <section className="cx-hero" id="top" data-hero={kind}>
       <div className="cx-surface" ref={surface} />
-      <div className="cx-stage" ref={stage} data-hero={deep ? "3d" : "still"} data-act={act} data-sky={night ? "night" : "day"}>
-        <h1 className="cx-sr">Hi, I’m Jay. Product designer who codes.</h1>
-        {deep ? <Hero3D surface={surface} stage={stage} intro={intro} night={night} onAct={setAct} onNight={setNight} onPick={setPicked} onFail={flatten} /> : <HeroStill stage={stage} />}
-        {intro && act !== "ready" ? <Boot off={act === "film"} /> : null}
-        <div className="cx-deck">
-          <p className="cx-about cx-ui" key={picked}>
-            {project ? (
-              <>
-                <b>{project.title}</b>
-                {project.hook}
-              </>
-            ) : (
-              <>
-                <span>Product designer who codes. </span>
-                <span>
-                  <span>AI makes it fast. </span>
-                  <span>I make it make sense.</span>
-                </span>
-              </>
-            )}
-          </p>
-          <p className="cx-pick cx-ui" data-off={picked ? "" : undefined}>
-            <span>Pick a letter.</span> <span>Each one is a project.</span>
-          </p>
-          <div className="cx-ui">
-            <Film />
-          </div>
-        </div>
+      <div className="cx-stage" ref={stage} data-act={act} data-sky={night ? "night" : "day"}>
+        <h1 className="cx-sr">Hi, I’m Jay. Product designer, coder, human.</h1>
+        {deep ? <Hero3D surface={surface} stage={stage} intro={intro} night={night} onAct={setAct} onNight={setNight} onGo={go} onFail={flatten} /> : <HeroStill />}
+        <Signs onGo={go} />
+        <div className="cx-cover" aria-hidden="true" />
         {/* any press at all skips the intro. This one is for whoever looks for it */}
         <button type="button" className="cx-skip-film" hidden={act === "ready"}>
           Skip
         </button>
-        <div className="cx-room" aria-hidden="true" />
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Key } from "./letters";
+import type { Pick } from "./motion";
 import type { HeroScene, Thing } from "./scene";
 
 /* --------------------------------------------------------------------------
@@ -16,11 +16,11 @@ interface Parts {
   /** nothing moves, so there is no loop to ask once a frame */
   still: boolean;
   scene(): HeroScene;
-  onPick(key: Key | null): void;
-  onUse(what: Thing, byKeyboard: boolean): void;
+  onPick(what: Pick | null): void;
+  onUse(what: Thing, how: { touch: boolean }): void;
 }
 /** the switch is in the J, and Pinch is on the full stop */
-const letterOf = (what: Thing | null): Key | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what);
+const pickOf = (what: Thing | null): Pick | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what);
 
 export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Parts) {
   const ray = new THREE.Raycaster();
@@ -38,11 +38,13 @@ export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Par
     ray.setFromCamera(at, scene().camera);
     return scene().hit(ray.ray);
   };
-  /** the film and the words are on top of the scene, and are not part of it */
-  const elsewhere = (e: Event) => (e.target as Element).closest("a, button:not([data-spot]), dialog");
+  /** the button is on top of the scene, and is not part of it */
+  const elsewhere = (e: Event) => (e.target as Element).closest<HTMLElement>("button:not([data-spot])");
 
   const move = (e: PointerEvent) => {
-    if (e.pointerType === "touch" || elsewhere(e)) return;
+    if (e.pointerType === "touch") return;
+    /* the full stop knows when somebody is reaching for the way down */
+    if (elsewhere(e)) return onPick(elsewhere(e)!.dataset.near ? "dot" : null);
     last = e;
     if (still) follow(true);
   };
@@ -52,16 +54,16 @@ export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Par
     onPick(null);
   };
   const click = (e: MouseEvent) => {
-    if (e === spent || scene().now.dive > 0.3 || elsewhere(e)) return;
+    if (e === spent || scene().now.dive > 0.02 || elsewhere(e)) return;
     /* from a keyboard, or a screen reader, there is no position to aim with */
     const spot = (e.target as Element).closest<HTMLElement>("[data-spot]");
-    if (spot && !e.detail) return onUse(spot.dataset.spot as Thing, true);
+    if (spot && !e.detail) return onUse(spot.dataset.spot as Thing, { touch: false });
     const what = under(e);
-    if (what) onUse(what, false);
+    if (what) onUse(what, { touch: (e as PointerEvent).pointerType === "touch" });
   };
   const focus = (e: FocusEvent) => {
     const el = e.target as HTMLElement;
-    if (el.dataset.spot && el.matches(":focus-visible")) onPick(letterOf(el.dataset.spot as Thing));
+    if (el.matches(":focus-visible")) onPick(el.dataset.near ? "dot" : pickOf((el.dataset.spot as Thing) ?? null));
   };
   const blur = () => onPick(null);
 
@@ -70,9 +72,9 @@ export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Par
     if (last && listening) {
       const what = under(last);
       [look.x, look.y] = [at.x, at.y];
-      onPick(letterOf(what));
+      onPick(pickOf(what));
       canvas.style.cursor = what ? "pointer" : "";
-    }
+    } else if (!listening) canvas.style.cursor = "";
     last = null;
   }
 

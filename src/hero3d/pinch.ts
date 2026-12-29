@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Pile, TOKENS as T, put } from "./kit";
 import { clay, gloss } from "./paint";
 import type { Forms } from "./shapes";
-import type { Fine } from "./toys";
+import type { Fine } from "./props";
 
 /* Pinch, from his own drawing. Coordinates are the ones in
    src/components/comic/Pinch.tsx, with y turned over; he is moved so that the

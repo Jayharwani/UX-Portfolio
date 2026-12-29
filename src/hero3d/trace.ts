@@ -10,8 +10,7 @@ export type Dot = [x: number, y: number];
 interface Shape {
   wide: number;
   tall: number;
-  strokes?: Dot[][];
-  circle?: [x: number, y: number, r: number];
+  strokes: Dot[][];
 }
 /** a point on the outline and the way out of the letter from there */
 export interface Edge {
@@ -50,13 +49,9 @@ function toStroke(p: Dot[], x: number, y: number): [number, number, number] {
 }
 
 function distance(shape: Shape): (x: number, y: number) => number {
-  if (shape.circle) {
-    const [cx, cy, r] = shape.circle;
-    return (x, y) => Math.hypot(x - cx, y - cy) - r;
-  }
   return (x, y) => {
-    let [d, nx, ny] = toStroke(shape.strokes![0], x, y);
-    for (const stroke of shape.strokes!.slice(1)) {
+    let [d, nx, ny] = toStroke(shape.strokes[0], x, y);
+    for (const stroke of shape.strokes.slice(1)) {
       const [e, ex, ey] = toStroke(stroke, x, y);
       /* blended only where two edges meet at a corner. Along an edge they share
          it would make a bulge, and between two that face each other, like the

@@ -1,12 +1,12 @@
 import { gsap } from "gsap";
+import type { IssueKey } from "../../data/issues";
 import type { Photo } from "../../hero3d/photo";
-import { projectOf, type Letter } from "./whose";
 
 /* --------------------------------------------------------------------------
    THE TOYS FALL INTO THE PAGE.
 
-   The burger from the J tumbles down through the lilac, lands in the first
-   frame and is the drawn burger from then on. The other three chapters do the
+   A burger tumbles down through the lilac, lands in the first frame of the
+   first chapter and is the drawn burger from then on. The other three chapters do the
    same. A toy follows its chapter, so the scroll plays it both ways, and a
    jump from the cover plays it once by itself.
 
@@ -30,11 +30,11 @@ interface Landing {
   /** a button is always there to be pressed, so it only feels the bump */
   stays?: boolean;
 }
-const LANDINGS: Record<Letter, Landing> = {
-  J: { art: ".cx-burger", part: [0.12, 0.29, 0.76, 0.59], fit: 1.04, big: 2.6 },
-  A: { art: ".cx-sieve-place", fit: 1.5, aside: 0.17, big: 1.6 },
-  Y: { art: ".cx-liar", part: [0.09, 0.285, 0.57, 0.54], fit: 1.06, big: 1.7 },
-  dot: { art: ".cx-pause-row", aim: ".cx-btn-red", fit: 0.6, big: 2.2, stays: true },
+const LANDINGS: Record<IssueKey, Landing> = {
+  healthy: { art: ".cx-burger", part: [0.12, 0.29, 0.76, 0.59], fit: 1.04, big: 2.6 },
+  friction: { art: ".cx-sieve-place", fit: 1.5, aside: 0.17, big: 1.6 },
+  headroom: { art: ".cx-liar", part: [0.09, 0.285, 0.57, 0.54], fit: 1.06, big: 1.7 },
+  bumper: { art: ".cx-pause-row", aim: ".cx-btn-red", fit: 0.6, big: 2.2, stays: true },
 };
 const { min, max, exp, abs } = Math;
 
@@ -50,9 +50,9 @@ function fallOf(deep: number) {
   return { at: below ? 0.72 : max(0.72, deep), over: below ? min(0.78, deep - 0.72) : 0.78 };
 }
 
-export function dropIn(letter: Letter, { canvas: toy, wide }: Photo): () => void {
-  const { art: name, aim, part = [0, 0, 1, 1], fit, big, aside = 0, stays } = LANDINGS[letter];
-  const turn = document.getElementById(projectOf(letter).key);
+export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void {
+  const { art: name, aim, part = [0, 0, 1, 1], fit, big, aside = 0, stays } = LANDINGS[key];
+  const turn = document.getElementById(key);
   const card = turn?.querySelector<HTMLElement>(".cx-card");
   const art = turn?.querySelector<HTMLElement>(name);
   const frame = art?.closest<HTMLElement>(".cx-panel");
@@ -106,8 +106,9 @@ export function dropIn(letter: Letter, { canvas: toy, wide }: Photo): () => void
     const y = a.top + a.height * (part[1] + part[3] / 2);
     const f = q * q;
     const end = (across * fit) / wide;
-    /* on a phone the big one would be wider than the screen it falls down */
-    const now = end * (1 + (max(1, min(big, (innerWidth * 1.1 * wide) / (across * fit))) - 1) * (1 - f));
+    /* never so big that it hides the page it is falling down */
+    const most = (0.62 * min(innerWidth, innerHeight)) / (across * fit);
+    const now = end * (1 + (max(1, min(big, most)) - 1) * (1 - f));
     const middle = s.left + s.width / 2;
     const left = middle + (x - middle) * (0.35 + 0.65 * f);
     const top = -now / 2 + (y + now / 2) * f;

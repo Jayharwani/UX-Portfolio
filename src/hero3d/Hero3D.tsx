@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Bubble } from "../components/comic/Bubble";
-import { projectOf, SPOTS, type Letter } from "../components/comic/whose";
 import { dropIn } from "../components/comic/dropins";
 import { useSpeech } from "../components/comic/speech";
 import { introPlayed, pressed } from "../components/comic/visit";
-import { jumpTo } from "../components/comic/turn";
 import { fetchHero, isLight } from "./fetch";
 import type { MountedHero } from "./mountHero";
-import type { Thing } from "./scene";
+import type { Spot } from "./scene";
 
 /* --------------------------------------------------------------------------
    THE 3D HERO, AS FAR AS REACT IS CONCERNED.
@@ -19,23 +17,25 @@ import type { Thing } from "./scene";
    -------------------------------------------------------------------------- */
 
 const READY_BY = 2000;
+/** the two things on the stage a keyboard can reach, in the order it does */
+const SPOTS = ["switch", "pinch"] as const;
 
 interface Props {
-  /** scrolls out of sight as the dive ends, which is when the loop can stop */
+  /** scrolls out of sight as the ball hits the lens, and the loop can stop */
   surface: RefObject<HTMLDivElement | null>;
   stage: RefObject<HTMLDivElement | null>;
   intro: boolean;
   night: boolean;
   onAct(act: "film" | "ready"): void;
   onNight(night: boolean): void;
-  onPick(key: Letter | null): void;
+  onGo(): void;
   onFail(): void;
 }
 
-export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, onFail }: Props) {
+export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onFail }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const hello = useRef<HTMLParagraphElement>(null);
-  const spots = useRef(new Map<Thing, HTMLElement>());
+  const spots = useRef(new Map<Spot, HTMLElement>());
   const [up, setUp] = useState(false);
   const { said, say } = useSpeech();
 
@@ -66,16 +66,17 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
         surface: surface.current!,
         hello: hello.current!,
         spots: spots.current,
+        signs: [...stage.current!.querySelectorAll<HTMLElement>("[data-sign]")],
+        far: stage.current!.querySelector<HTMLElement>("[data-to]")!,
         made,
         light: isLight(),
         by,
         intro: () => intro && !pressed(),
         onFilm: (flying) => onAct(flying ? "film" : "ready"),
         onNight,
-        onPick,
-        onOpen: (key, byKeyboard) => jumpTo(projectOf(key).key, byKeyboard),
+        onGo,
         onMoment: say,
-        onPhoto: (letter, photo) => toys.push(dropIn(letter, photo)),
+        onPhoto: (key, photo) => toys.push(dropIn(key, photo)),
         onLost: fail,
       });
       if (over) return mounted.dispose();
@@ -92,23 +93,18 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onPick, o
       window.clearTimeout(never);
       tidy();
     };
-  }, [surface, stage, intro, onAct, onNight, onPick, onFail, say]);
+  }, [surface, stage, intro, onAct, onNight, onGo, onFail, say]);
 
-  const name = (what: Thing) => {
-    if (what === "pinch") return "Poke Pinch the crab";
-    if (what === "switch") return night ? "Turn the lights on" : "Turn the lights off";
-    const { title, hook } = projectOf(what);
-    return `${title}. ${hook}`;
-  };
+  const names = { pinch: "Poke Pinch the crab", switch: night ? "Turn the lights on" : "Turn the lights off" };
   return (
     <>
       <div className="cx-world" ref={host} data-up={up ? "" : undefined} />
       <p className="cx-hi" ref={hello} aria-hidden="true">
-        Hi, I’m
+        Hi, I<i>’</i>m
       </p>
       <div className="cx-spots" hidden={!up}>
         {SPOTS.map((what) => (
-          <button key={what} type="button" className="cx-spot" data-spot={what} aria-label={name(what)} ref={(el) => void (el ? spots.current.set(what, el) : spots.current.delete(what))}>
+          <button key={what} type="button" className="cx-spot" data-spot={what} aria-label={names[what]} ref={(el) => void (el ? spots.current.set(what, el) : spots.current.delete(what))}>
             {what === "pinch" ? <Bubble said={said} /> : null}
           </button>
         ))}

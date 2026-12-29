@@ -1,27 +1,33 @@
 import * as THREE from "three";
-import { makeFlood } from "./flood";
+import { BALL, makeBall } from "./ball";
+import { makeDust } from "./dust";
+import { makeSentence } from "./enough";
 import { makeGuard } from "./guard";
 import { setCoat } from "./kit";
 import { makeLamps } from "./lamps";
-import { makeLens, placesFor } from "./lens";
-import { DEPTH, KEYS, LETTERS, type Key } from "./letters";
+import { makeLens, middleOf, placesFor } from "./lens";
+import { DEPTH, KEYS, type Key } from "./letters";
 import type { Made } from "./make.worker";
-import { TIME, clamp01, lerp, near, smooth, span, type Now } from "./motion";
+import { TIME, clamp01, lerp, near, spring, type Now, type Pick } from "./motion";
+import { makeName } from "./name";
 import { takePhoto } from "./photo";
-import { makeRooms } from "./rooms";
+import { shelf, type Fine } from "./props";
 import { makeScribe } from "./scribe";
-import { shelf, type Fine } from "./toys";
+import { makeStage } from "./stage";
+import { TOYS, type ToyOf } from "./toys";
 
-/** everything on the stage that can be chosen */
-export type Thing = Key | "switch" | "pinch";
+/** everything on the stage that does something when it is pressed */
+export type Thing = Pick | "switch" | "pinch";
+/** and the two of those that a keyboard needs a button for */
+export type Spot = "switch" | "pinch";
 
 /* --------------------------------------------------------------------------
    HI, I'M JAY.
 
-   A name is a house and the work lives in it. One step(t, dt) moves
-   everything, in order: the clock, the lights, the letters and their toys,
-   Pinch, the camera. The floor is y = 0, a letter is 5 tall, and the camera
-   looks down negative z.
+   The full stop is the star of it. One step(t, dt) moves everything, in order:
+   the clock, the page's colour, the ball, the letters it wakes, the camera
+   that follows it, and whoever is holding on. The stage is y = 0, a letter is
+   5 tall, and the camera looks down negative z.
    -------------------------------------------------------------------------- */
 
 /** `alpha` is for the cut-outs in photo.ts: every normal frame is opaque.
@@ -43,35 +49,15 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   return renderer;
 }
 
-export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; light: boolean }) {
+export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; light: boolean; still: boolean }) {
   let { width, height } = size;
-  const { light } = size;
+  const { light, still } = size;
   const tall = width < height;
   const at = placesFor(tall);
   const q: Fine = (n) => (light ? Math.max(6, Math.round(n * 0.62)) : n);
 
   const scene = new THREE.Scene();
-  const rooms = makeRooms(made.rooms, at, q, light);
-  const { letters } = rooms;
-  for (const k of KEYS) scene.add(letters[k]);
-  const lamps = makeLamps(scene, letters, rooms.walls, at, light ? 1024 : 2048);
-  const guard = makeGuard(made.forms, q, at.dot);
-  letters.dot.add(guard.group);
-  const flood = makeFlood(scene, tall, lamps.paints);
-  const { under } = lamps.shade;
-  /* and the same soft dark inside the rooms, under what stands in them */
-  under(letters.J, 1.62, 0.2, 0.55, 1.6, 1.7);
-  under(letters.Y, 2.05, 0.2, 0.25, 2, 1.6);
-  const scribe = makeScribe(tall, at, q);
-  if (tall) {
-    under(scene, 3.95, 0, 0.2, 1, 1);
-    const plank = shelf();
-    plank.position.y = 5.5;
-    scene.add(plank);
-  } else under(scene, at.J[0] - 0.55, 0, 1, 1.2, 1);
-  scene.add(scribe.post, guard.jet);
-  under(scene, at.dot[0] + 1, 0, 1.2, 2.4, 1.6);
-
+  const stage = makeStage(scene, tall);
   const lens = makeLens(tall, at);
   const { camera } = lens;
   const fit = (w: number, h: number) => {
@@ -81,41 +67,33 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   };
   fit(width, height);
 
-  const now: Now = {
-    t: 0,
-    dt: 0,
-    intro: true,
-    clock: 0,
-    night: 1,
-    wantNight: false,
-    power: { J: 0, A: 0, Y: 0, dot: 0 },
-    wrote: 0,
-    wide: 0,
-    pick: null,
-    look: { x: 0, y: 0 },
-    dive: 0,
-    into: "J",
-  };
+  const name = makeName(made, tall, at, stage, scene, q);
+  const { letters } = name;
+  const lamps = makeLamps(scene, letters, name.walls, at, light ? 1024 : 2048);
+  const sentence = makeSentence(made.words, tall);
+  const ball = makeBall(tall, at, stage, lens, sentence.resting, q);
+  const guard = makeGuard(made.forms, tall, q);
+  const dust = makeDust(q);
+  const scribe = makeScribe(tall, at, q);
+  scene.add(...KEYS.map((k) => letters[k]), ...sentence.groups, ball.group, ball.foot, guard.group, dust.group, scribe.post);
+  const plank = tall ? shelf() : null;
+  if (plank) {
+    plank.position.y = at.J[1] - 0.12;
+    scene.add(plank);
+    stage.under(scene, 4.3, 0, 0.2, 1, 1);
+  } else stage.under(scene, at.J[0] - 0.55, 0, 1, 1.2, 1);
+
+  const now: Now = { t: 0, dt: 0, intro: true, clock: 0, night: 0, wantNight: false, wrote: 0, wide: 0, pick: null, look: { x: 0, y: 0 }, dive: 0, trip: 0, still };
   /** straight to the finished picture */
   const skip = () => {
-    if (!now.intro) return;
-    Object.assign(now, { intro: false, clock: 99, night: +now.wantNight, power: { J: 1, A: 1, Y: 1, dot: 1 } });
+    if (now.intro) Object.assign(now, { intro: false, clock: 99 });
   };
 
-  function brighten({ dt, clock: c }: Now) {
-    for (const k of KEYS) {
-      const since = c - TIME.lights[k];
-      if (now.intro) now.power[k] = since < 0 ? 0 : since < 0.05 ? 0.7 : since < 0.1 ? 0.15 : 0.6 + 0.4 * span(since, 0.1, 0.3);
-      else now.power[k] = near(now.power[k], now.pick === k ? 1.35 : now.pick ? lerp(0.7, 0.3, now.night) : 1, 8, dt);
-    }
-    const want = +now.wantNight;
-    if (now.intro) now.night = clamp01(1 - smooth(span(c, ...TIME.dawn)));
-    else now.night = Math.abs(now.night - want) < 0.002 ? want : near(now.night, want, 4.5, dt);
-  }
-  const spot = new THREE.Vector3();
   /** the words stand on top of the J, wherever that has got to */
   const greeting = new THREE.Vector3();
   const above = new THREE.Vector3(0.6, 5.2, DEPTH / 2);
+  const [spot, gone] = [new THREE.Vector3(), new THREE.Vector3()];
+  const power = { J: 1, A: 1, Y: 1 };
   function step(t: number, delta: number) {
     now.t = t;
     now.dt = clamp01(delta * 30) / 30;
@@ -123,14 +101,24 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       now.clock += now.dt;
       if (now.clock >= TIME.end) skip();
     }
-    brighten(now);
-    lamps.step(now);
-    flood(now);
-    rooms.step(now);
-    greeting.copy(letters.J.position).add(above);
-    scribe.step(now, rooms.moved("J"), greeting);
-    guard.step(now);
+    const want = +now.wantNight;
+    now.night = Math.abs(now.night - want) < 0.002 ? want : near(now.night, want, 4.5, now.dt);
+
+    const night = stage.step(now);
+    name.rise(now);
+    ball.step(now, name.high);
+    name.step(now);
     lens.step(now);
+    ball.jump(now);
+    guard.step(now, ball.is);
+    sentence.step(now, ball.land);
+    dust.step(now, ball.is);
+    if (plank) plank.scale.x = now.intro ? Math.max(0.001, spring(now.clock - TIME.J + 0.25, 1.3)) : 1;
+    greeting.copy(letters.J.position).add(above);
+    greeting.y += 5 * (letters.J.scale.y - 1) * +!now.intro;
+    scribe.step(now, name.moved(), greeting);
+    for (const k of KEYS) power[k] = lerp(1, lerp(0.7, 0.3, night), name.away(k));
+    lamps.step(night, power, lens.gone(gone));
   }
 
   /** where a point in the world is on the page, in CSS pixels */
@@ -146,16 +134,15 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     return ray.intersectBox(box, spot) ? spot.applyMatrix4(o.matrixWorld).distanceTo(from.origin) : Infinity;
   };
   const lever = new THREE.Box3(new THREE.Vector3(-0.46, -0.82, -0.3), new THREE.Vector3(0.46, 0.82, 0.6));
+  const round = new THREE.Sphere(new THREE.Vector3(), BALL);
 
   return {
     now,
-    at,
     tall,
     camera,
     step,
     fit,
     skip,
-    toScreen,
     greeting: () => toScreen(greeting.x, greeting.y, greeting.z),
     /** the free space above the J in the finished picture, and the size of a
      *  unit up there. Taken from that picture and not from this frame, or the
@@ -167,32 +154,53 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       lens.step(now);
       return { high: y, unit: x1 - x };
     },
+    /** Where on the front of the stage the words about each of them go. The
+     *  front is nearer than they are, so it is as far down as that is and as
+     *  far across as they are, or it would not look like the middle. */
+    sign(k: Pick) {
+      const x = k === "dot" ? ball.home : middleOf(at, k);
+      return [toScreen(x, 0, 0.3)[0], toScreen(x, -0.42, stage.edge)[1]];
+    },
     render() {
       /* no sun, no shadows: nothing to draw them for */
-      renderer.shadowMap.needsUpdate = now.night < 1;
+      renderer.shadowMap.needsUpdate = now.night < 1 || now.dive > 0;
       renderer.render(scene, camera);
     },
-    /** a cut-out of the toy in a room. The burger sets off nearest to you */
-    photograph: (k: Key) => takePhoto(renderer, scene, rooms.toys[k], k === "J" ? 900 : 640),
-    /** the switch, then Pinch, then the letters: the switch is inside the J */
+    /** A cut-out of one of the chapters' toys. It is built, photographed and
+     *  thrown away again, and the burger sets off nearest to you. */
+    photograph(k: ToyOf) {
+      const toy = new THREE.Group().add(...TOYS[k](q));
+      toy.position.y = 1.2;
+      toy.scale.setScalar(1.08);
+      scene.add(toy);
+      const photo = takePhoto(renderer, scene, [toy], k === "healthy" ? 900 : 640);
+      scene.remove(toy);
+      toy.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.geometry.dispose();
+        if (k === "bumper") (o.material as THREE.MeshPhysicalMaterial).map?.dispose();
+      });
+      return photo;
+    },
+    /** the switch and Pinch first: they are in front of what they are on */
     hit(from: THREE.Ray): Thing | null {
-      if (meets(from, lever, rooms.lever) < Infinity) return "switch";
+      if (meets(from, lever, name.lever) < Infinity) return "switch";
       if (meets(from, guard.box, guard.group) < Infinity) return "pinch";
-      const [k, far] = KEYS.map((key) => [key, meets(from, rooms.boxes[key], letters[key])] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
+      round.center.copy(ball.group.position);
+      if (from.intersectsSphere(round)) return "dot";
+      const [k, far] = KEYS.map((key) => [key, meets(from, name.boxes[key], letters[key])] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
       return far < Infinity ? k : null;
     },
     /** a box round something, for the button that stands in for it */
-    outline(what: Thing) {
-      const [x, y] = what === "switch" ? at.J : what === "pinch" ? at.dot : at[what];
-      const [l, b, r, t] = what === "switch" ? [2.1, 2.1, 3.1, 3.9] : what === "pinch" ? [0, 1.95, 2.1, 4.05] : [0, 0, LETTERS[what].wide, LETTERS[what].tall];
+    outline(what: Spot) {
+      const [x, y] = what === "switch" ? at.J : [ball.home, 0];
+      const [l, b, r, t] = what === "switch" ? [2.1, 2.1, 3.1, 3.9] : [-1.05, 1.95, 1.05, 4.05];
       const [x0, y0] = toScreen(x + l, y + t);
       const [x1, y1] = toScreen(x + r, y + b);
       return { x: x0, y: y0, wide: x1 - x0, high: y1 - y0 };
     },
-    poke(t: number) {
-      guard.jump(5.5);
-      guard.gasp(t);
-    },
+    poke: guard.poke,
+    press: (k: Key) => name.press(k),
     /** compiled, uploaded and drawn once with everything in it, so that
      *  nothing is left to do for the first time half way through the intro */
     async ready(by: number) {
@@ -233,7 +241,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
           each.map?.dispose();
           each.dispose();
         }
-        if (o instanceof THREE.InstancedMesh || o instanceof THREE.Light) o.dispose();
+        if (o instanceof THREE.Light) o.dispose();
       });
       scene.environment?.dispose();
     },

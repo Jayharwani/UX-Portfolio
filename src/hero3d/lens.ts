@@ -1,71 +1,113 @@
 import * as THREE from "three";
-import type { Key } from "./letters";
-import { TIME, clamp01, lerp, rail, smooth, span, type Now } from "./motion";
+import { LETTERS, type Key } from "./letters";
+import { DOWN, TIME, clamp01, rail, smooth, span, type Now, type Pick } from "./motion";
+import { RUN, edgeOf, riseOf } from "./stage";
 
-/** where every letter stands: its left foot */
-export type Places = Record<Key, [x: number, y: number]>;
+/** where everything stands: its left foot */
+export type Places = Record<Pick, [x: number, y: number]>;
 export const placesFor = (tall: boolean): Places =>
-  tall ? { J: [-3.95, 5.62], A: [-0.25, 5.62], Y: [-4.1, 0], dot: [0.95, 0] } : { J: [-7.15, 0], A: [-3.45, 0], Y: [0.72, 0], dot: [5.35, 0] };
+  tall ? { J: [-3.95, 7.15], A: [-0.25, 7.15], Y: [-4.1, 0], dot: [1.15, 0] } : { J: [-7.35, 0], A: [-3.6, 0], Y: [0.75, 0], dot: [6.05, 0] };
+export const middleOf = (at: Places, k: Key) => at[k][0] + LETTERS[k].wide / 2;
 
-/** the part of each room the camera flies into: a stretch of bare wall */
-const WALL: Record<Key, [number, number]> = { J: [1.85, 4.3], A: [0.95, 1.6], Y: [2.1, 1.7], dot: [1.05, 1.05] };
+/** the words, one to a step: how tall an em is, and where each one stands */
+export const wordsFor = (tall: boolean) => {
+  const em = tall ? 1.5 : 2.15;
+  const across = tall ? [0.5, -0.5, -0.9] : [1.7, -2.5, -0.5];
+  return { em, at: across.map((x, k) => new THREE.Vector3(x, -riseOf(tall) * (k + 1), edgeOf(tall) + RUN * k + 2.5)) };
+};
+/** and how wide each of them is, in ems */
+const WIDE = [4.07, 3.1, 1.61];
+
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const SLOPE = Math.tan((13 * Math.PI) / 180);
 
 export function makeLens(tall: boolean, at: Places) {
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 160);
+  const { em, at: words } = wordsFor(tall);
+  /** where the camera is, and what it looks at: at rest, in the intro, and on
+   *  the way down */
   let rest = [V(), V()];
-  let path = rail([0, 1], rest);
-  let gaze = path;
-  const spot = (k: Key, x: number, y: number, z: number) => V(at[k][0] + x, at[k][1] + y, z);
+  let intro = [rail([0, 1], rest), rail([0, 1], rest)];
+  let down = intro;
 
   /** Fit the name to the window. Cheap, so it can run on every resize. */
   const fit = (width: number, height: number) => {
     camera.aspect = width / height;
-    const slope = Math.tan((13 * Math.PI) / 180);
-    const back = Math.max((tall ? 9.6 : 17.4) / 2 / slope / camera.aspect, (tall ? 15.5 : 9.8) / 2 / slope);
-    /* a narrow window stands further off in the close-ups, to get the toy in */
-    const off = 1 / (clamp01(camera.aspect) * 0.45 + 0.55);
-    /** at least this far, and far enough back for this much to fit across */
-    const far = (z: number, across: number) => Math.max(z, across / 2 / Math.tan((17 * Math.PI) / 180) / camera.aspect);
-    rest = tall ? [V(-1.2, 6.6, back), V(0, 5.35)] : [V(-2.2, 4.4, back), V(0, 2.55)];
-    path = rail(TIME.stops, [spot("J", 2.6, 3.05, 2.9 * off), spot("J", 0.7, 1.6, far(3.5, 2.5)), spot("A", 1.5, 2.45, far(4, 2.5)), spot("Y", 1.3, 3.35, far(4.1, 2.7)), spot("dot", 0.6, 1.75, far(3.9, 2.3)), rest[0]]);
-    gaze = rail(TIME.stops, [spot("J", 2.6, 3, -0.35), spot("J", 1.55, 0.95, 0.4), spot("A", 2.1, 2.85, 0.6), spot("Y", 2.15, 2.75, 0.4), spot("dot", 1.05, 1.2, 0.1), rest[1]]);
+    camera.updateProjectionMatrix();
+    /** how far back to stand so that this much fits */
+    const see = (wide: number, high: number) => Math.max(wide / 2 / SLOPE / camera.aspect, high / 2 / SLOPE);
+    const far = tall ? see(9.7, 21.5) : see(18.2, 10.9);
+    /* on a short phone the list under the stage needs more of the screen */
+    const lift = span(camera.aspect, 0.47, 0.54) * 0.6;
+    rest = tall ? [V(-1.2, 7.4 - lift, far), V(0, 5.7 - lift)] : [V(-2.2, 4.6, far), V(0, 2.5)];
+
+    const [J, A, Y] = [middleOf(at, "J"), middleOf(at, "A"), middleOf(at, "Y")];
+    const y = at.J[1];
+    const times = [TIME.J - 0.1, TIME.A, TIME.Y, TIME.dot, TIME.land + 0.1];
+    intro = [
+      tall
+        ? [V(J - 0.6, y + 1.9, see(4.6, 8)), V(0, y + 1.9, see(8, 9)), V(-0.6, 4.6, see(9, 13)), V(-1, 6.4, far * 0.98), rest[0]]
+        : [V(J - 1.6, 2, see(6, 9.4)), V((J + A) / 2 - 1.2, 2.3, see(10, 9.8)), V((J + Y) / 2 - 1, 2.9, see(14.5, 10.2)), V(-1.6, 3.8, far * 0.96), rest[0]],
+      tall
+        ? [V(J, y + 2.5), V(-0.2, y + 2.6), V(-0.4, 5.2), V(0, 5.9), rest[1]]
+        : [V(J, 3.7), V((J + A) / 2, 3.7), V((J + Y) / 2, 3.6), V(-0.2, 2.9), rest[1]],
+    ].map((stops) => rail(times, stops));
+
+    /* a close look at each word as the ball gets to it, and then back until
+       the whole sentence is there, one word to a line */
+    const close = words.map((w, k) => {
+      const x = k === 2 ? w.x + 1.2 : w.x * (tall ? 1 : 0.45);
+      const back = Math.max(17, see(WIDE[k] * em * 1.3 + (k === 2 ? 3 : 0), 0));
+      return [V(x, w.y + 4.2, w.z + back), V(x, w.y + 2.1, w.z)];
+    });
+    const middle = V(tall ? 0.1 : 0.2, words[1].y + (tall ? 1.6 : -0.4), words[1].z);
+    const whole = [V(middle.x - (tall ? 0 : 1.5), middle.y + (tall ? 9 : 8), middle.z + see(tall ? 8.2 : 15, tall ? 22 : 17)), middle];
+    down = [0, 1].map((n) => rail([0, ...DOWN.words, DOWN.hold], [rest[n], ...close.map((c) => c[n]), whole[n]]));
   };
 
-  const [pos, aim, into, beyond] = [V(), V(), V(), V()];
-  /** the intro's rail, then a gentle orbit, then the flight into a letter */
-  const step = ({ intro, clock, look, dive, into: key }: Now) => {
-    if (intro) {
-      path(clock, pos);
-      gaze(clock, aim);
-      pos.z += (1 - span(clock, 0, TIME.stops[0])) * 0.5;
+  const [pos, aim, to] = [V(), V(), V()];
+  const step = ({ intro: opening, clock, look, dive }: Now) => {
+    if (opening) {
+      intro[0](clock, pos);
+      intro[1](clock, aim);
     } else {
       pos.copy(rest[0]);
-      pos.x += look.x * 2.6;
+      pos.x += look.x * 2.4;
       pos.y += look.y;
       aim.copy(rest[1]);
-    }
-    camera.fov = intro ? lerp(34, 26, smooth(span(clock, TIME.stops[4], TIME.stops[5]))) : 26;
-    if (dive > 0) {
-      const [x, y] = WALL[key];
-      into.set(at[key][0] + x, at[key][1] + y, 0.35);
-      beyond.copy(into).setZ(-2);
-      const e = smooth(dive);
-      pos.lerp(into, e);
-      aim.lerp(beyond, e);
+      if (dive) {
+        /* a little behind the ball, or it leaves by the top between words */
+        const late = dive - 0.04 * (1 - span(dive, DOWN.words[2] - 0.02, DOWN.hold));
+        const much = smooth(clamp01(dive / 0.12));
+        pos.lerp(down[0](late, to), much);
+        aim.lerp(down[1](late, to), much);
+      }
     }
     camera.position.copy(pos);
     camera.lookAt(aim);
-    camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   };
-  /** where it stands when nobody is pointing at anything */
-  const settle = () => {
-    camera.fov = 26;
-    camera.position.copy(rest[0]);
-    camera.lookAt(rest[1]);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+  const sight = V();
+  return {
+    camera,
+    aim,
+    fit,
+    step,
+    /** where it stands when nobody is pointing at anything */
+    settle() {
+      camera.position.copy(rest[0]);
+      camera.lookAt(rest[1]);
+      camera.updateMatrixWorld();
+    },
+    /** a point this far in front of the glass, now */
+    before: (far: number, out: THREE.Vector3) => out.copy(aim).sub(pos).setLength(far).add(pos),
+    /** and the same thing at the very start of the intro */
+    first: (far: number, out: THREE.Vector3) => {
+      intro[0](0, out);
+      return out.add(intro[1](0, sight).sub(out).setLength(far));
+    },
+    /** how far the view has gone from where it rests: the sun goes with it */
+    gone: (out: THREE.Vector3) => out.set(0, aim.y - rest[1].y, Math.max(0, aim.z)),
   };
-  return { camera, fit, step, settle };
 }
+export type Lens = ReturnType<typeof makeLens>;

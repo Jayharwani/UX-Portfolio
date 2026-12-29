@@ -24,15 +24,17 @@ import { ACTS } from "./acts";
 const clamp = gsap.utils.clamp;
 let scroller: Lenis | null = null;
 
-/** There at once. The cover calls this while the whole screen is already the
- *  colour of the page it is going to, so there is no move to see. */
-export function jumpTo(id: string, focus: boolean) {
+/** Down to somewhere on the page, slowly at both ends, in this many seconds. */
+export function travel(id: string, seconds: number, focus: boolean) {
   const to = document.getElementById(id);
   if (!to) return;
-  if (scroller) scroller.scrollTo(to, { immediate: true, force: true });
-  else to.scrollIntoView();
   /* a keyboard carries on from where it has just been sent */
-  if (focus) to.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  const there = () => void (focus && to.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true }));
+  if (!scroller) {
+    to.scrollIntoView();
+    return there();
+  }
+  scroller.scrollTo(to, { duration: seconds, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2), onComplete: there });
 }
 
 export function turnPages(root: HTMLElement): () => void {
@@ -60,6 +62,9 @@ export function turnPages(root: HTMLElement): () => void {
     ScrollTrigger.refresh();
   });
   cards.forEach((c) => tall.observe(c));
+  /* a cover with nothing to watch on the way down is a good deal shorter */
+  const cover = root.querySelector(".cx-hero");
+  if (cover) tall.observe(cover);
 
   const mm = gsap.matchMedia(root);
   mm.add({ row: "(min-width: 901px)", column: "(max-width: 900px)" }, (ctx) => {

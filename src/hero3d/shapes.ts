@@ -1,5 +1,7 @@
+import { carve, soften } from "./carve";
 import { outlines } from "./outline";
 import { puff, type Air, type Form } from "./puff";
+import { SENTENCE } from "./sentence";
 
 /** the parts of Pinch that are blown up from a drawing */
 export type Forms = Record<"shell" | "pincer" | "tip" | "finger", Form>;
@@ -18,4 +20,29 @@ const DRAWN: Record<keyof Forms, [d: string, air: Air]> = {
 /** `light` is the coarser mesh a phone gets: a third fewer points across */
 export function inflate(light: boolean): Forms {
   return Object.fromEntries(Object.entries(DRAWN).map(([name, [d, air]]) => [name, puff(outlines(d)[0], { ...air, step: air.step! * (light ? 1.5 : 1) })])) as Forms;
+}
+
+/** one letter of the sentence, an em tall. It stands on 0, 0, and `x` is where
+ *  that is from the middle of its word */
+export interface Glyph extends Form {
+  x: number;
+}
+/** the words, a list of letters each */
+export function spell(light: boolean): Glyph[][] {
+  return SENTENCE.map(({ wide, letters }) =>
+    letters.map((d) => {
+      const shapes = outlines(d, light ? 3 : 5);
+      const across = shapes[0].outer.filter((_, i) => i % 2 === 0);
+      const middle = (Math.min(...across) + Math.max(...across)) / 2;
+      const move = (l: number[]) => l.map((v, i) => (i % 2 ? v : v - middle) / 1000);
+      const form = carve(shapes.map((s) => ({ outer: move(s.outer), holes: s.holes.map(move) })), { deep: 0.27, round: 0.034, grow: 0.014 });
+      return { ...form, x: (middle - wide / 2) / 1000 };
+    }),
+  );
+}
+
+/** The cursor, white on black. Its tip is at 0, 0. */
+export function point(): { back: Form; front: Form } {
+  const arrow = soften([[0, 0], [0, 1.42], [0.34, 1.12], [0.57, 1.62], [0.85, 1.49], [0.62, 1.01], [1.05, 0.97]], 0.055);
+  return { back: carve([arrow], { deep: 0.2, round: 0.07, grow: 0.11 }), front: carve([arrow], { deep: 0.14, round: 0.06 }) };
 }

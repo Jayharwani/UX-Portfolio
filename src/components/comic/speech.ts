@@ -5,11 +5,11 @@ import type { Moment } from "../../hero3d/mountHero";
    an answer there and then; something you only pointed at waits its turn. */
 
 const LINES: Record<Moment, string> = {
-  hello: "Hi, I’m Pinch. I guard the buy button.",
+  hello: "I’m Pinch. I hold up the full stop.",
   poke: "Could this have been an email?",
   night: "Working late? Must be due tomorrow.",
   day: "Morning. Is it Friday yet?",
-  stop: "Sleep on it.",
+  push: "Go on. Push it.",
 };
 const LASTS = 2600;
 
@@ -26,7 +26,7 @@ export function useSpeech() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const say = useCallback((moment: Moment) => {
-    if (moment === "stop" && timer.current) return;
+    if (moment === "push" && timer.current) return;
     window.clearTimeout(timer.current);
     setSaid({ line: LINES[moment], no: ++count.current });
     timer.current = window.setTimeout(() => {

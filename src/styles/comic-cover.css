@@ -10,8 +10,6 @@
 html:has(.cx) { scroll-behavior: auto; }
 
 .cx-hero { --tall-as: max(100svh, 330px); position: relative; background: var(--lilac); }
-/* --dive is 0 at rest and 1 inside a letter, and data-room says which one.
-   Both are written by whatever is drawing the scene. */
 .cx-stage {
   position: relative;
   height: var(--tall-as);
@@ -22,57 +20,86 @@ html:has(.cx) { scroll-behavior: auto; }
   touch-action: pan-y;
 }
 .cx-stage[data-sky="night"] { color: var(--paper); }
-/* the first thing painted is the first frame of the intro */
-.cx-stage[data-act="wait"], .cx-stage[data-act="film"] { background: var(--night); }
-.cx-surface { position: absolute; inset: 0 0 auto; height: var(--tall-as); pointer-events: none; }
+.cx-stage[data-act="wait"], .cx-stage[data-act="film"] { background: var(--lilac); }
+/* the ball is on the lens when the last of this has gone */
+.cx-surface { position: absolute; inset: 0 0 auto; height: calc(var(--tall-as) * 1.6); pointer-events: none; }
 .cx-world { position: absolute; inset: 0; visibility: hidden; }
 .cx-world canvas { display: block; width: 100%; height: 100%; }
 .cx-world[data-up] { visibility: visible; animation: cx-fade 0.2s both; }
 
+/* What the ball looks like from no distance at all, which is the first thing
+   anybody sees and also the colour of the first chapter. --cover is written by
+   the scene: 1 with the ball on the lens, and 0 as soon as it is off it. */
+.cx-cover { position: absolute; z-index: 3; inset: 0; background: var(--lilac); opacity: var(--cover, 0); pointer-events: none; }
+.cx-stage[data-act="wait"] .cx-cover { opacity: 1; }
+.cx-hero[data-hero="still"] .cx-cover { transition: opacity 0.3s; }
+
 /* ── the words ─────────────────────────────────────────────────────────── */
-.cx-ui { transition: opacity 0.5s, translate 0.7s var(--ease); }
-.cx-stage:not([data-act="ready"]) .cx-ui { opacity: 0; translate: 0 18px; pointer-events: none; }
-.cx-hi { position: absolute; z-index: 2; left: 0; top: 0; font: 400 clamp(34px, min(7.2vw, var(--air, 120px) * 0.58), 112px) / 1 var(--show); white-space: nowrap; pointer-events: none; }
+/* --gone is how much of the way off the stage the ball is, from 0 to 1 */
+.cx-hi, .cx-who, .cx-spots { opacity: calc(1 - var(--gone, 0)); }
+.cx-stage[data-gone] :is(.cx-who *, .cx-spot) { pointer-events: none; }
+.cx-hi { position: absolute; z-index: 2; left: 0; top: 0; font: 400 clamp(34px, min(7.6vw, var(--air, 140px) * 0.56), 124px) / 1 var(--show); white-space: nowrap; pointer-events: none; }
+/* its apostrophe is drawn with an M's worth of air after it */
+.cx-hi i { font-style: normal; margin-right: -0.13em; }
 /* in 3D it has no place to stand until there is a J, and then the pencil
    writes it: --wrote goes from 0 to 1 with the tip */
 .cx-world ~ .cx-hi { clip-path: inset(-20% calc((1 - var(--wrote, 1)) * 112% - 4%) -30% -6%); }
 .cx-world:not([data-up]) ~ .cx-hi { visibility: hidden; }
 
-.cx-deck {
+.cx-who { position: absolute; z-index: 2; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.cx-who li {
   position: absolute;
-  z-index: 3;
-  inset: auto var(--pad) clamp(20px, 4.4svh, 48px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  pointer-events: none;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: clamp(170px, 20vw, 330px);
+  font-size: clamp(14px, 1.28vw, 22px);
+  font-weight: 600;
+  line-height: 1.22;
+  text-align: center;
+  text-wrap: balance;
 }
-/* gone well before the camera is through the front of the letter, and by how
-   far it has got rather than in their own time */
-.cx-hi, .cx-deck { opacity: calc(1 - var(--dive, 0) * 5); }
-.cx-stage[data-deep] .cx-ui { transition: none; }
-.cx-about { max-width: 19em; min-height: 2.4em; font-size: clamp(19px, max(1.9vw, 3.1vh), 34px); font-weight: 700; line-height: 1.2; }
-.cx-about > span { display: block; }
-.cx-about b { display: block; font: 400 1.35em/1.1 var(--show); }
-.cx-stage[data-act="ready"] .cx-about:has(b) { animation: cx-swap 0.22s var(--ease) both; }
-@keyframes cx-swap { from { opacity: 0; transform: translateY(8px); } }
-.cx-pick { position: absolute; left: 50%; bottom: 0; width: 25vw; margin-left: -12.5vw; font-size: 17px; font-weight: 700; line-height: 1.2; text-align: center; }
-/* if it has to break, it breaks between the two sentences */
-.cx-pick span { display: inline-block; }
-.cx-pick[data-off] { opacity: 0; }
-.cx-deck > div { pointer-events: auto; }
-.cx-deck .cx-film-say { left: auto; right: calc(100% + 12px); transform: translate(10px, -50%) scale(0.9); transform-origin: 100% 50%; }
-.cx-deck .cx-film-btn:is(:hover, :focus-visible) ~ .cx-film-say { transform: translateY(-50%); }
+.cx-who b { display: block; margin-bottom: 0.18em; font: 400 clamp(20px, 2.1vw, 36px) / 1.1 var(--show); white-space: nowrap; }
+/* The finished number holds the place open, or the line would jump about under
+   the one that is counting */
+.cx-far { display: inline-grid; font-variant-numeric: tabular-nums; }
+.cx-far > *, .cx-far::before { grid-area: 1 / 1; text-align: right; }
+.cx-far::before { content: attr(data-full); visibility: hidden; }
+
+/* they come up off the stage one after another, and settle */
+.cx-who li > * { transition: translate 0.7s cubic-bezier(0.2, 1.6, 0.4, 1), opacity 0.3s; }
+.cx-stage:not([data-act="ready"]) .cx-who li > * { translate: 0 40px; opacity: 0; pointer-events: none; }
+.cx-who li:nth-child(2) > * { transition-delay: 0.08s; }
+.cx-who li:nth-child(3) > * { transition-delay: 0.16s; }
+.cx-who li:nth-child(4) > * { transition-delay: 0.24s; }
+
+.cx-go { padding: 0; border: 0; background: none; line-height: inherit; text-wrap: balance; pointer-events: auto; cursor: pointer; }
+.cx-go > span { display: block; }
+.cx-go b {
+  display: inline-block;
+  margin-bottom: 0.42em;
+  padding: 0.22em 0.62em 0.26em;
+  border: var(--line) solid var(--ink);
+  border-radius: 0.5em;
+  background: var(--paper);
+  box-shadow: 0 6px 0 var(--ink);
+  color: var(--ink);
+  transition: transform 0.14s var(--ease), box-shadow 0.14s var(--ease);
+}
+@media (hover: hover) { .cx-go:hover b { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); } }
+.cx-go:active b { transform: translateY(6px); box-shadow: 0 0 0 var(--ink); }
+.cx .cx-go:focus-visible { outline-color: currentColor; outline-offset: 6px; }
+.cx-go svg { display: inline-block; width: 0.62em; height: 0.8em; margin-left: 0.2em; vertical-align: -0.04em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: cx-nod 1.5s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+@keyframes cx-nod { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(0.22em); } }
+
 .cx-skip-film {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   right: var(--pad);
   bottom: clamp(20px, 4.4svh, 48px);
   padding: 9px 18px 6px;
   border: 0;
   border-radius: 99px;
-  /* four rooms in four colours go by underneath it */
   background: color-mix(in srgb, var(--ink) 58%, transparent);
   color: var(--paper);
   font-size: 17px;
@@ -88,15 +115,12 @@ html:has(.cx) { scroll-behavior: auto; }
 .cx:has(.cx-stage:is([data-act="wait"], [data-act="film"])) .cx-nav > * { pointer-events: none; }
 /* not across the pencil while it is writing */
 .cx:has(.cx-stage[data-writing]) .cx-nav { transition-delay: 0.8s; }
-/* and is not over the letter it is flying into. Scrolling in, it tucks itself
-   away */
-.cx:has(.cx-stage[data-opening]) .cx-nav[data-bare] { opacity: 0; transition-duration: 0.15s; }
-.cx:has(.cx-stage[data-sky="night"]) .cx-nav[data-bare] .cx-btn:not(:hover) { color: var(--paper); }
+.cx:has(.cx-stage[data-sky="night"]) .cx-nav[data-bare] :is(.cx-btn:not(:hover), .cx-film) { color: var(--paper); }
 
-/* ── what can be chosen ────────────────────────────────────────────────── */
-/* A real button over each letter, for a keyboard and for anything that reads
-   the page out. A pointer goes past them to the scene, which knows exactly
-   where everything is. */
+/* ── what can be pressed ───────────────────────────────────────────────── */
+/* A real button over the switch and over Pinch, for a keyboard and for
+   anything that reads the page out. A pointer goes past them to the scene,
+   which knows exactly where everything is. */
 .cx-spots { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .cx-spots[hidden] { display: none; }
 .cx-spot { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; }
@@ -121,40 +145,19 @@ html:has(.cx) { scroll-behavior: auto; }
   100% { transform: scale(0.8) rotate(4deg); opacity: 0; }
 }
 
-/* ── the way into a letter ─────────────────────────────────────────────── */
-/* the last of it is the exact colour of the page that comes next */
-.cx-room { position: absolute; z-index: 4; inset: 0; background: var(--lilac); opacity: calc((var(--dive, 0) - 0.78) * 6); pointer-events: none; }
-.cx-stage[data-room="A"] .cx-room { background: var(--coral); }
-.cx-stage[data-room="Y"] .cx-room { background: var(--green); }
-.cx-stage[data-room="dot"] .cx-room { background: var(--orange); }
-
 /* ── and photographed ──────────────────────────────────────────────────── */
-/* The picture is as big as the camera would have made it, 17.4 units by 9.8,
-   and everything on it is placed in those units. On the way in, it is enlarged
-   towards the wall of the J, which ends up in the middle of the screen. */
+/* The camera always gets 18.2 units by 10.9 in. The picture is as tall as that
+   and a good deal wider, stands on the bottom of the screen, and everything on
+   it is placed in those units. */
 .cx-still {
-  --unit: min(100vw / 17.4, var(--tall-as) / 9.8);
-  --air: calc(var(--tall-as) / 2 - var(--unit) * 2.71);
-  --in: calc(var(--dive, 0) * var(--dive, 0));
+  --unit: min(100vw / 18.2, var(--tall-as) / 10.9);
+  --air: calc(var(--tall-as) - var(--unit) * 8.4);
   position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--unit) * 17.4);
-  height: calc(var(--unit) * 9.8);
-  margin: calc(var(--unit) * -4.9) 0 0 calc(var(--unit) * -8.7);
-  transform: translate(calc(var(--in) * 33%), calc(var(--in) * 18%)) scale(calc(1 + var(--in) * 9));
-  transform-origin: 17% 32%;
+  inset: 0;
+  overflow: clip;
   animation: cx-fade 0.2s both;
 }
-/* the shadows run out of the picture, so its sides are not a hard edge */
-.cx-still img { display: block; width: 100%; height: 100%; mask-image: linear-gradient(90deg, transparent, #000 2.5% 97%, transparent), linear-gradient(transparent, #000 7% 94%, transparent); mask-composite: intersect; }
-.cx-still a { position: absolute; left: calc(var(--unit) * var(--x)); top: calc(var(--unit) * var(--y)); width: calc(var(--unit) * var(--w)); height: calc(var(--unit) * var(--h)); }
-.cx-still [data-letter="J"] { --x: 1.09; --y: 2.41; --w: 3.92; --h: 5.25; }
-.cx-still [data-letter="A"] { --x: 5.15; --y: 2.42; --w: 4.41; --h: 5.14; }
-.cx-still [data-letter="Y"] { --x: 9.54; --y: 2.43; --w: 4.14; --h: 5.04; }
-.cx-still [data-letter="dot"] { --x: 14.14; --y: 3.42; --w: 1.96; --h: 4; }
-.cx-still .cx-hi { left: calc(var(--unit) * 1.75); top: auto; bottom: calc(100% - var(--unit) * 2.19); }
+.cx-still img { position: absolute; left: 50%; bottom: 0; width: auto; height: calc(var(--unit) * 10.9); translate: -50% 0; mask-image: linear-gradient(transparent, #000 5%); }
 
 /* ── the toys that fall into the pages ─────────────────────────────────── */
 .cx-toy { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; will-change: transform; }
@@ -185,15 +188,19 @@ html:has(.cx) { scroll-behavior: auto; }
    it. Without it the page is a column of sections, one under another. */
 @media (prefers-reduced-motion: no-preference) {
   .cx-stage { position: sticky; top: 0; }
-  /* one screen of scroll to fly into the J, and one for the first page to
-     come up over it. They overlap by a little, while there is only colour */
-  .cx-hero { height: calc(var(--tall-as) + 192vh); }
+  /* 1.6 screens of scroll for the ball to get down to the lens, and then the
+     first page comes up over it. They overlap by a little, while there is only
+     colour */
+  .cx-hero { height: calc(var(--tall-as) + 252vh); }
+  .cx-hero[data-hero="still"] { height: calc(var(--tall-as) + 100vh); }
   /* pages do not start on whole pixels, and half of one is enough to see the
      line along the top. They stick, so landing a little too far is just right */
   .cx-turn, #work { scroll-margin-top: -2px; }
   .cx-turn { position: relative; z-index: 1; margin-top: -100vh; }
   /* the first one is the colour of what it covers, and has no edge to draw */
-  .cx-hero + div > .cx-turn:first-child .cx-rim path:last-child { stroke: none; }
+  .cx-hero[data-hero="3d"] + div > .cx-turn:first-child .cx-rim path:last-child { stroke: none; }
+  /* and must not bow up into the picture before the ball has covered it */
+  .cx-hero[data-hero="3d"] + div > .cx-turn:first-child .cx-rim { clip-path: inset(67px 0 0); }
   /* a page taller than the screen sticks by its foot, so that all of it has
      been read before the next one covers it; --tall is measured */
   .cx-strip, .cx-panel { will-change: transform; }
@@ -207,52 +214,23 @@ html:has(.cx) { scroll-behavior: auto; }
 }
 
 /* ══ other shapes of screen ═════════════════════════════════════════════ */
-/* no room in the middle of the bottom row, but plenty above it */
-@media (max-width: 1100px) and (min-height: 481px) { .cx-pick { bottom: calc(100% + 20px); width: 86vw; margin-left: -43vw; } }
-
-/* the letters are in two rows, J and A on a shelf */
+/* the letters are in two rows, J and A on a shelf, and the words are a list */
 @media (max-aspect-ratio: 1 / 1) {
-  /* the first line of it has to stay one line on the narrowest phone */
-  .cx-deck { gap: 10px; }
-  .cx-about { max-width: calc(91vw - 80px); font-size: clamp(16px, min(4.7vw, 2.5svh), 30px); }
-  .cx-hi { font-size: clamp(34px, min(7.2vw, var(--air, 120px) * 0.38), 84px); }
-  .cx-about > span > span { display: block; }
-  .cx-pick { bottom: calc(14svh - 20px); }
-  .cx-still {
-    --unit: min(100vw / 9.6, var(--tall-as) / 15.5);
-    --air: calc(var(--tall-as) / 2 - var(--unit) * 5.63);
-    width: calc(var(--unit) * 9.6);
-    height: calc(var(--unit) * 15.5);
-    margin: calc(var(--unit) * -7.75) 0 0 calc(var(--unit) * -4.8);
-    transform: translate(calc(var(--in) * 24%), calc(var(--in) * 30%)) scale(calc(1 + var(--in) * 9));
-    transform-origin: 26% 20%;
-  }
-  .cx-still [data-letter="J"] { --x: 0.74; --y: 2.33; --w: 3.63; --h: 5.18; }
-  .cx-still [data-letter="A"] { --x: 4.58; --y: 2.35; --w: 4.29; --h: 5.16; }
-  .cx-still [data-letter="Y"] { --x: 0.61; --y: 8.15; --w: 4.32; --h: 5.09; }
-  .cx-still [data-letter="dot"] { --x: 5.8; --y: 9.11; --w: 2.13; --h: 4.11; }
-  .cx-still .cx-hi { left: calc(var(--unit) * 1.36); bottom: calc(100% - var(--unit) * 2.12); }
+  .cx-hi { font-size: clamp(34px, min(8.6vw, var(--air, 120px) * 0.38), 84px); }
+  .cx-who { inset: auto 5vw 3.2vh; display: grid; gap: 0.9vh; }
+  .cx-who li { position: static; width: auto; max-width: none; font-size: clamp(13px, 3.6vw, 20px); text-align: left; }
+  .cx-who b { display: inline; margin-right: 0.35em; font-size: clamp(17px, 4.9vw, 30px); }
+  .cx-go { text-align: left; }
+  .cx-go b { display: inline-block; margin: 0.35em 0.5em 0 0; }
+  .cx-go > span { display: inline; }
+  .cx-still { --unit: min(100vw / 9.7, var(--tall-as) / 21.5); --air: calc(var(--tall-as) - var(--unit) * 17.6); }
+  .cx-still img { height: calc(var(--unit) * 21.5); }
 }
-/* the shorter the screen, the less floor there is under the letters: the hint
-   goes in with the tagline, then beside it, then does without */
-@media (min-aspect-ratio: 1 / 2) and (max-aspect-ratio: 1 / 1) {
-  .cx-deck { bottom: 14px; }
-  .cx-pick { left: 0; bottom: calc(100% + 3px); width: auto; margin: 0; font-size: 15px; text-align: left; }
-}
-@media (min-aspect-ratio: 3 / 5) and (max-aspect-ratio: 1 / 1) {
-  .cx-deck { bottom: clamp(20px, 4.4svh, 48px); }
-  .cx-about { flex: none; }
-  .cx-pick { position: static; max-width: 10.5em; font-size: 16px; text-align: center; }
-}
-@media (min-aspect-ratio: 3 / 5) and (max-aspect-ratio: 1 / 1) and (max-width: 519px) { .cx-pick { display: none; } }
-@media (hover: none) and (max-width: 900px) { .cx-deck .cx-film-say { display: none; } }
 
 /* a phone on its side */
 @media (max-height: 480px) and (min-aspect-ratio: 1 / 1) {
-  .cx-hi { font-size: 26px; }
-  .cx-about { font-size: 15px; }
-  .cx-pick { display: none; }
-  .cx-deck { bottom: 12px; }
-  .cx-deck .cx-film-btn { width: 48px; height: 48px; }
   .cx-hello-bubble { font-size: 15px; }
+  .cx-who li { max-width: 150px; font-size: 13px; line-height: 1.15; }
+  .cx-who b { font-size: 18px; }
+  .cx-go b { box-shadow: 0 4px 0 var(--ink); }
 }

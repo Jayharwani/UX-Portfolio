@@ -15,16 +15,15 @@ import { traceField, type Dot, type Field } from "./trace";
    small file with nothing behind it.)
    -------------------------------------------------------------------------- */
 
-export type Key = "J" | "A" | "Y" | "dot";
-export const KEYS: Key[] = ["J", "A", "Y", "dot"];
+export type Key = "J" | "A" | "Y";
+export const KEYS: Key[] = ["J", "A", "Y"];
 export const DEPTH = 1.8;
 
 interface Letter {
   wide: number;
   tall: number;
   paint: string;
-  strokes?: Dot[][];
-  circle?: [x: number, y: number, r: number];
+  strokes: Dot[][];
 }
 const rect = (x0: number, y0: number, x1: number, y1: number): Dot[] => [
   [x0, y0],
@@ -36,7 +35,7 @@ export const LETTERS: Record<Key, Letter> = {
   J: {
     wide: 3.5,
     tall: 5,
-    paint: T.lilac,
+    paint: T.coral,
     strokes: [
       rect(2.05, 0.9, 3.15, 4.65),
       rect(1.2, 3.95, 3.15, 4.65),
@@ -47,7 +46,7 @@ export const LETTERS: Record<Key, Letter> = {
   A: {
     wide: 4.2,
     tall: 5,
-    paint: T.coral,
+    paint: T.green,
     strokes: [
       [[0.35, 0.35], [1.1, 0.35], [1.6, 4.2], [1.15, 4.65]],
       [[3.1, 0.35], [3.85, 0.35], [3.05, 4.65], [2.6, 4.2]],
@@ -58,14 +57,13 @@ export const LETTERS: Record<Key, Letter> = {
   Y: {
     wide: 4.2,
     tall: 5,
-    paint: T.green,
+    paint: T.sea,
     strokes: [
       [[0.35, 4.65], [1.2, 4.65], [2.5, 2.5], [1.55, 2]],
       [[3.85, 4.65], [3, 4.65], [1.7, 2.5], [2.65, 2]],
       rect(1.5, 0.35, 2.7, 2.6),
     ],
   },
-  dot: { wide: 2.1, tall: 2.1, paint: T.orange, circle: [1.05, 1.05, 0.7] },
 };
 
 /** how far outside the strokes the middle of the shell runs, and half its thickness */

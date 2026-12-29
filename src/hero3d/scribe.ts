@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Places } from "./lens";
 import { TIME, lerp, smooth, span, type Now } from "./motion";
-import { pencil, type Fine } from "./toys";
+import { pencil, type Fine } from "./props";
 
 /* --------------------------------------------------------------------------
    THE PENCIL.
@@ -12,8 +12,8 @@ import { pencil, type Fine } from "./toys";
    -------------------------------------------------------------------------- */
 
 export function makeScribe(tall: boolean, at: Places, q: Fine) {
-  const post = pencil(tall ? 4.05 : 3.1, q);
-  if (tall) post.position.set(3.95, 0, 0.2);
+  const post = pencil(tall ? 6.08 : 3.1, q);
+  if (tall) post.position.set(4.3, 0, 0.2);
   else {
     post.position.set(at.J[0] - 0.62, 0.02, 1);
     post.rotation.set(-0.2, 0.2, -0.17);
@@ -31,10 +31,13 @@ export function makeScribe(tall: boolean, at: Places, q: Fine) {
     post.position.copy(home);
     if (!tall) post.position.add(moved);
     const up = intro ? smooth(span(clock, begin - 0.4, begin)) * (1 - smooth(span(clock, done, TIME.end))) : 0;
+    /* leaning on a J that is not there yet would give the game away */
+    post.visible = tall || !intro || clock > begin - 0.4;
     if (up) {
       tip.set(greeting.x + wide * now.wrote, greeting.y + 0.36 + Math.sin(now.wrote * 30) * 0.22, 1.6);
       post.position.lerp(tip, up);
       post.position.y += Math.sin(up * Math.PI) * 0.5;
+      post.position.z += Math.sin(up * Math.PI) * 1.4;
     }
     post.rotation.z = lerp(turn, -0.55, up);
   }
