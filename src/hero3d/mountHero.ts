@@ -89,7 +89,7 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
 
   /* ── what the page is told ── */
   const place = () => {
-    const [x, y] = hero.toScreen(hero.at.J[0] + 0.6, hero.at.J[1] + 5.2);
+    const [x, y] = hero.greeting();
     hello.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-100%)`;
     for (const [what, el] of spots) {
       const box = hero.outline(what);
@@ -126,12 +126,18 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
   const settle = () => {
     for (let i = 0; i < 60; i++) hero.step(t, 1 / 60);
   };
+  /** with no loop running, a change is one new picture */
+  const redraw = () => {
+    settle();
+    draw(0);
+  };
 
   /* ── choosing ── */
   const pick = (k: Key | null) => {
     if (k === hero.now.pick) return;
     hero.now.pick = k;
     onPick(k);
+    if (still) redraw();
     if (k !== "dot" || watched) return;
     watched = true;
     onMoment("stop");
@@ -157,9 +163,8 @@ export async function mountHero({ host, stage, surface, hello, spots, made, ligh
     } else return open(what, keyed);
     if (!still) return;
     hero.now.night = +hero.now.wantNight;
-    settle();
     t += 1;
-    draw(0);
+    redraw();
   };
 
   const skip = (e: Event) => {

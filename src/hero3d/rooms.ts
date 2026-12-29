@@ -64,14 +64,17 @@ export function makeRooms(rooms: Record<Key, Room>, at: Places, q: Fine, light: 
   letters.dot.add(stop.group);
 
   const is = { open: 0, nose: 0.6, shake: 0, press: 0, fall: 0 };
+  /** how far each has stepped forward, and back out of the way of another */
   const pull: Record<Key, number> = { J: 0, A: 0, Y: 0, dot: 0 };
+  const away: Record<Key, number> = { J: 0, A: 0, Y: 0, dot: 0 };
   const o = new THREE.Object3D();
 
   function step({ t, dt, intro, clock, pick, look, wantNight }: Now) {
     for (const k of KEYS) {
       pull[k] = near(pull[k], +(pick === k), 9, dt);
+      away[k] = near(away[k], +(!!pick && pick !== k), 7, dt);
       const [x, y] = at[k];
-      letters[k].position.set(x, y + pull[k] * 0.12, pull[k] * 0.9);
+      letters[k].position.set(x, y + pull[k] * 0.12, pull[k] * 1.25 - away[k] * 0.8);
       letters[k].rotation.y = -pull[k] * 0.05 * Math.sign(x + LETTERS[k].wide / 2) + look.x * 0.02;
     }
     /** how much a room is being looked at */
@@ -117,5 +120,8 @@ export function makeRooms(rooms: Record<Key, Room>, at: Places, q: Fine, light: 
   /** what a finger can hit: the whole letter, gaps and all */
   const box = (k: Key) => new THREE.Box3(new THREE.Vector3(0, 0, -DEPTH / 2), new THREE.Vector3(LETTERS[k].wide, LETTERS[k].tall, DEPTH / 2));
   const boxes = { J: box("J"), A: box("A"), Y: box("Y"), dot: box("dot") };
-  return { letters, walls, lever: lever.group, boxes, step };
+  const from = new THREE.Vector3();
+  /** how far a letter is from where it stands */
+  const moved = (k: Key) => from.set(letters[k].position.x - at[k][0], letters[k].position.y - at[k][1], letters[k].position.z);
+  return { letters, walls, lever: lever.group, boxes, moved, step };
 }

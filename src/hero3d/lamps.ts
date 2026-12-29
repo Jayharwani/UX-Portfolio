@@ -64,14 +64,13 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
   const moon = new THREE.HemisphereLight(color(T.blue), color(T.night), 0);
   scene.add(sun, rim, moon);
 
-  const floor = new THREE.ShadowMaterial({ color: color(mix(T.sunDeep, T.ink, 0.45)) });
+  const floor = new THREE.ShadowMaterial();
   const ground = new THREE.Mesh(FLOOR, floor);
   ground.scale.set(90, 1, 70);
   ground.receiveShadow = true;
   scene.add(ground);
 
   const shade = makeShade();
-  const [dayShade, nightShade] = [color(mix(T.sunDeep, T.ink, 0.5)), color(mix(T.night, T.ink, 0.9))];
   const pool = radial([[0, 0.75], [0.5, 0.22], [1, 0]], 44);
   const lamps = {} as Record<Key, THREE.PointLight>;
   const spill = {} as Record<Key, THREE.MeshBasicMaterial>;
@@ -104,7 +103,6 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
     rim.color.copy(warm).lerp(cool, night);
     moon.intensity = 1.5 * night * lit;
     floor.opacity = lerp(0.42, 0, night);
-    shade.material.color.copy(dayShade).lerp(nightShade, night);
     shade.material.opacity = lerp(0.5, 0.8, night);
     for (const k of KEYS) {
       lamps[k].intensity = saving && !night ? 0 : lerp(3.2, 24, night) * power[k];
@@ -116,6 +114,8 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
     step,
     sun,
     shade,
+    /** the colours of everything that is not a letter, for the room to fill */
+    paints: { sky: back, floor: floor.color, shade: shade.material.color },
     /** by day the rooms can do without their own lamps, on a machine that needs it */
     save: () => void (saving = true),
   };

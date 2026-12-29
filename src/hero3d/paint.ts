@@ -12,6 +12,7 @@ export const TOKENS = {
   inkSoft: "#565e9c",
   paper: "#fffdf7",
   sun: "#ffc93c",
+  sunPale: "#ffe08a",
   sunDeep: "#f3a92b",
   blue: "#3e74ff",
   red: "#ff5d3d",

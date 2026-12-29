@@ -1,11 +1,12 @@
 import * as THREE from "three";
+import { makeFlood } from "./flood";
 import { makeGuard } from "./guard";
 import { setCoat } from "./kit";
 import { makeLamps } from "./lamps";
 import { makeLens, placesFor } from "./lens";
 import { DEPTH, KEYS, LETTERS, type Key } from "./letters";
 import type { Made } from "./make.worker";
-import { TIME, clamp01, near, smooth, span, type Now } from "./motion";
+import { TIME, clamp01, lerp, near, smooth, span, type Now } from "./motion";
 import { makeRooms } from "./rooms";
 import { pencil, shelf, type Fine } from "./toys";
 
@@ -52,6 +53,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const lamps = makeLamps(scene, letters, rooms.walls, at, light ? 1024 : 2048);
   const guard = makeGuard(made.forms, q, at.dot);
   letters.dot.add(guard.group);
+  const flood = makeFlood(scene, tall, lamps.paints);
   const { under } = lamps.shade;
   /* and the same soft dark inside the rooms, under what stands in them */
   under(letters.J, 1.62, 0.2, 0.55, 1.6, 1.7);
@@ -68,6 +70,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     post.rotation.set(-0.2, 0.2, -0.17);
     under(scene, at.J[0] - 0.55, 0, 1, 1.2, 1);
   }
+  const lean = post.position.clone();
   scene.add(post, guard.jet);
   under(scene, at.dot[0] + 1, 0, 1.2, 2.4, 1.6);
 
@@ -103,7 +106,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     for (const k of KEYS) {
       const since = c - TIME.lights[k];
       if (now.intro) now.power[k] = since < 0 ? 0 : since < 0.05 ? 0.7 : since < 0.1 ? 0.15 : 0.6 + 0.4 * span(since, 0.1, 0.3);
-      else now.power[k] = near(now.power[k], now.pick === k ? 1.35 : now.pick && now.night > 0.5 ? 0.45 : 1, 8, dt);
+      else now.power[k] = near(now.power[k], now.pick === k ? 1.35 : now.pick ? lerp(0.7, 0.3, now.night) : 1, 8, dt);
     }
     const want = +now.wantNight;
     if (now.intro) now.night = clamp01(1 - smooth(span(c, ...TIME.dawn)));
@@ -118,7 +121,10 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     }
     brighten(now);
     lamps.step(now);
+    flood(now);
     rooms.step(now);
+    /* it is leaning on the J, so it goes where the J goes */
+    if (!tall) post.position.copy(lean).add(rooms.moved("J"));
     guard.step(now);
     lens.step(now);
   }
@@ -147,6 +153,11 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     fit,
     skip,
     toScreen,
+    /** where the greeting stands: on top of the J, wherever that has got to */
+    greeting() {
+      const { x, y, z } = letters.J.position;
+      return toScreen(x + 0.6, y + 5.2, z + DEPTH / 2);
+    },
     render() {
       /* no sun, no shadows: nothing to draw them for */
       renderer.shadowMap.needsUpdate = now.night < 1;

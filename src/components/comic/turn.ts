@@ -99,7 +99,9 @@ export function turnPages(root: HTMLElement): () => void {
     if (quiet === rushing) root.toggleAttribute("data-rush", (rushing = !quiet));
     turns.forEach((_turn, i) => {
       const top = starts[i] - y;
-      if (top > view + 80 || top < -spans[i]) return;
+      /* the other way round from how it reads best, so that a page which has not
+         been measured yet, and is nowhere, is left alone as well */
+      if (!(top <= view + 80 && top >= -spans[i])) return;
       if (!quiet) lean[i]?.(clamp(-3.4, 3.4, bend * 0.07));
       if (top < -80) return;
       /* bows on the way up the screen, flat by the time it lands */
