@@ -14,16 +14,22 @@ and what it measured.
 | Y | Human | a globe and a suitcase | flies the plane from Ahmedabad to Baltimore, and counts |
 | . | Scroll | Pinch, holding it still | nearly rolls away |
 
+And next to it is Jay, on a skateboard, with a laptop on one hand and in the
+other the pencil that wrote the greeting. Press him for a kickflip. When the page
+is upright there is no room beside the J, so he stands on top of it, with "Hi,
+I'm" next to him.
+
 ## How a visit goes
 
 1. `App.tsx` asks for the homepage and, if the browser can do it, for the 3D
    chunk and the shapes at the same time (`fetch.ts`). The first paint is flat
    lilac, by a few lines in `index.html` that run before any of the site's own
    code: it is the ball, from no distance at all.
-2. Every load and every refresh: 4.3 seconds. The ball drops off the lens, wakes
+2. Every load and every refresh: 5.35 seconds. The ball drops off the lens, wakes
    each letter by landing on it, and stops at the end of the name. Pinch lands on
-   top, and the pencil writes "Hi, I'm" and goes back to leaning. `TIME` in
-   `motion.ts` has every moment of it. A press, a key, the wheel or a finger ends
+   top. A giant pencil writes "Hi, I'm" while Jay rides in with his hand up, and
+   then it turns over once in the air, gets as small as a pencil, and he has it.
+   `TIME` in `motion.ts` has every moment of it. A press, a key, the wheel or a finger ends
    it, even while it is still loading.
 3. After 2000 ms without the scene the visit gets the photograph.
 4. Pointing at a letter plays its act once, to the end, and fills the page with
@@ -52,10 +58,24 @@ screen tall.
 - **The g of "Enough" stands on its tail** like the letters beside it.
 - **The ball follows the scroll and has no smoothing of its own.** Lenis has
   already done that, and twice is late.
-- **Upright, the pencil holds up the shelf.**
+- **Upright, a ruler holds up the shelf.** The pencil is in his hand.
+
+## How Jay is made
+
+Drawn as distances, not as a model file: `figure.ts` says how far any point is
+from him, and `mould.ts` finds the surface and takes its normals from the same
+sum, so he is smooth however few triangles he has. That runs in the worker.
+`boy.ts` paints the parts, puts his glasses on and works out where his elbows go,
+and `rider.ts` is everything he does. The pencil follows `grip`, an empty thing in
+his fist: `scribe.ts` flies it there and then holds on.
 
 ## What cost the most to find
 
+- **An object for every point is slow.** `Pile` in `kit.ts` turns and paints in
+  plain numbers. With a `Vector3` for each, joining things together took twice as
+  long on a slow phone, before the first frame.
+- **The worker is two workers.** The letters and Pinch are in one, the globe and
+  Jay in the other, and they run at the same time.
 - **The number of lights never changes.** A lamp inside a hidden letter was one
   lamp fewer, so every shader was made again as each letter came up: half a
   second, twice, in the middle of the intro. The lamps are beside the letters
@@ -84,12 +104,15 @@ Snapdragon X laptop, headless Chrome on the real graphics card, production build
 
 | | |
 |---|---|
-| Download | 187 kB gzip with `three` and the worker, budget 195 |
-| At rest, laptop | 61 calls and 207k triangles, budget 180 and 240k |
-| The most on the way down | 90 calls and 234k triangles |
+| Download | 193 kB gzip with `three` and the worker, budget 195 |
+| At rest, laptop | 82 calls and 212k triangles, budget 180 and 240k |
+| The most on the way down | 109 calls and 239k triangles |
 | Ready after the page appears, never visited | 0.6 to 0.7 s |
 | Same, phone with the CPU slowed 4 times | 0.9 to 1.2 s |
 | Intro, at rest, pointing, all the way down and up | 57 to 60 fps |
 | Same, phone with the CPU slowed 4 times | 56 to 60 fps |
+
+The times and frame rates are from before Jay was on it. With and without him were
+then measured in turns, on a busier machine, and there was nothing between them.
 
 These are emulated phones. It has not been timed on a real one.

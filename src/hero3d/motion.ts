@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { Key } from "./letters";
 
 /** The intro, in seconds. The ball comes off the lens, and a letter jumps out
- *  of the floor everywhere it lands. */
+ *  of the floor everywhere it lands. Then a pencil writes the greeting, and Jay
+ *  rides in and catches it. */
 export const TIME = {
   fall: 0.22,
   J: 0.78,
@@ -15,7 +16,15 @@ export const TIME = {
   /** when the words come in, all but the greeting: the pencil writes that */
   words: 2.95,
   write: [3.05, 3.75],
-  end: 4.3,
+  /** by when the plane has flown the trip */
+  flown: 4.3,
+  /** Jay: rolling in, off the ground, with the pencil in his hand, down again,
+   *  and standing still */
+  ride: 3.4,
+  pop: 4.14,
+  catch: 4.48,
+  touch: 4.78,
+  end: 5.35,
 } as const;
 
 /** The way down, as a share of the scroll it takes: off the stage, onto each of

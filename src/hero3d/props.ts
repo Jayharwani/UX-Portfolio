@@ -19,12 +19,12 @@ const tube = (at: [x: number, y: number][], r: number, along: number, q: Fine) =
 
 /** The light switch, which runs the sun. */
 export function toggle(q: Fine) {
-  const pill = (r: number) => new THREE.CapsuleGeometry(r, 0.72, q(12), q(40));
+  const pill = (r: number) => new THREE.CapsuleGeometry(r, 0.72, q(6), q(36));
   const plate = new Pile()
     .add(pill(0.42), gloss(T.ink), put([0, 0, 0], [0, 0, 0], [1, 1, 0.5]))
     .add(pill(0.34), gloss(T.paper), put([0, 0, 0.09], [0, 0, 0], [1, 1, 0.5]))
     .mesh();
-  const knob = new Pile().add(ball(0.29, q, 40), gloss(T.red)).mesh();
+  const knob = new Pile().add(ball(0.29, q, 30), gloss(T.red)).mesh();
   knob.position.set(0, 0.36, 0.26);
   return { group: new THREE.Group().add(plate, knob), knob };
 }
@@ -50,7 +50,7 @@ export function selection(wide: number, tall: number) {
 export function braces(q: Fine) {
   const half: [number, number][] = [[0.42, 1.08], [0.16, 1], [0.06, 0.72], [0.06, 0.36], [-0.04, 0.12], [-0.28, 0]];
   const line = [...half, ...half.slice(0, -1).reverse().map(([x, y]): [number, number] => [x, -y])];
-  const one = new Pile().add(tube(line, 0.13, 72, q), gloss(T.sun));
+  const one = new Pile().add(tube(line, 0.13, 50, q), gloss(T.sun));
   for (const y of [1.08, -1.08]) one.add(ball(0.13, q, 20), gloss(T.sun), put([0.42, y, 0]));
   const red = gloss(T.red);
   const semi = new Pile()
@@ -65,9 +65,9 @@ export function braces(q: Fine) {
 /** Human: what he came with. */
 export function suitcase(q: Fine) {
   const p = new Pile()
-    .add(roundBox(0.98, 0.7, 0.42, 0.12), gloss(T.red, { rough: 0.4 }), put([0, 0.4, 0]))
+    .add(roundBox(0.98, 0.7, 0.42, 0.12, 2), gloss(T.red, { rough: 0.4 }), put([0, 0.4, 0]))
     .add(new THREE.TorusGeometry(0.16, 0.04, q(12), q(28), PI), gloss(T.ink), put([0, 0.74, 0]));
-  for (const x of [-0.27, 0.27]) p.add(roundBox(0.11, 0.73, 0.45, 0.03), gloss(T.paper), put([x, 0.4, 0]));
+  for (const x of [-0.27, 0.27]) p.add(roundBox(0.11, 0.73, 0.45, 0.03, 1), gloss(T.paper), put([x, 0.4, 0]));
   return p.mesh();
 }
 export function plane(q: Fine) {
@@ -81,7 +81,7 @@ export function plane(q: Fine) {
 }
 
 /** The wood and the metal are the only two colours here that are not the
- *  comic's own. Upright, this is the post that holds the shelf up. */
+ *  comic's own. */
 export function pencil(h: number, q: Fine) {
   return new Pile()
     .add(solid(new THREE.CylinderGeometry(0.17, 0.17, h, 6, 1, true), true), gloss(T.blue), put([0, h / 2 + 0.42, 0]))
@@ -90,6 +90,16 @@ export function pencil(h: number, q: Fine) {
     .add(new THREE.CylinderGeometry(0.18, 0.18, 0.16, q(28)), clay("#c9ccd6", { metal: 0.7, rough: 0.35 }), put([0, h + 0.5, 0]))
     .add(puck(0.17, 0.26, 0.07, q(32)), clay(T.coral), put([0, h + 0.7, 0]))
     .mesh();
+}
+/** and what holds the shelf up, when there is one */
+export function ruler(h: number) {
+  const p = new Pile().add(roundBox(0.5, h, 0.16, 0.05), gloss(T.red, { rough: 0.4 }), put([0, h / 2, 0]));
+  const mark = clay(T.paper);
+  for (let i = 1; i * 0.3 < h - 0.15; i++) {
+    const long = i % 4 ? 0.15 : 0.27;
+    p.add(roundBox(long, 0.045, 0.03, 0.012, 1), mark, put([-0.25 + 0.03 + long / 2, i * 0.3, 0.075]));
+  }
+  return p.mesh();
 }
 /** what J and A stand on when the page is held upright */
 export const shelf = () => new Pile().add(roundBox(8.7, 0.24, 2.3, 0.1), clay(T.paper)).mesh();

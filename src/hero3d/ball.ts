@@ -36,14 +36,14 @@ interface Hop {
 
 function sphere(q: Fine) {
   const skin = gloss(T.lilac, { rough: 0.22 });
-  const band = Array.from({ length: 13 }, (_, i) => {
-    const a = -0.16 + (i / 12) * 0.32;
-    const r = BALL + 0.012 * Math.sin((i / 12) * Math.PI) + 0.002;
+  const band = Array.from({ length: 9 }, (_, i) => {
+    const a = -0.16 + (i / 8) * 0.32;
+    const r = BALL + 0.012 * Math.sin((i / 8) * Math.PI) + 0.002;
     return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r);
   });
   return new Pile()
     .add(new THREE.SphereGeometry(BALL, q(64), q(48)), skin)
-    .add(new THREE.LatheGeometry(band, q(72)), gloss(T.paper), put([0, 0, 0], [0.5, 0, 0.35]))
+    .add(new THREE.LatheGeometry(band, q(64)), gloss(T.paper), put([0, 0, 0], [0.5, 0, 0.35]))
     .mesh();
 }
 

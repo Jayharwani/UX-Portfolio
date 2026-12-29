@@ -42,12 +42,12 @@ export function roundBox(w: number, h: number, d: number, r: number, n = 3): Sol
   return { position, normal, index };
 }
 
-/** a disc with a rolled edge, standing on its own middle */
-export function puck(r: number, h: number, edge = 0.06, around = 48): THREE.BufferGeometry {
+/** a disc with a rolled edge, standing on its own middle: `n` steps to roll it */
+export function puck(r: number, h: number, edge = 0.06, around = 48, n = 5): THREE.BufferGeometry {
   const line = [[0, -h / 2]];
   for (const [y, from] of [[-h / 2 + edge, 0], [h / 2 - edge, 1]])
-    for (let i = 0; i <= 5; i++) {
-      const a = ((i / 5) * Math.PI) / 2;
+    for (let i = 0; i <= n; i++) {
+      const a = ((i / n) * Math.PI) / 2;
       line.push(from ? [r - edge + Math.cos(a) * edge, y + Math.sin(a) * edge] : [r - edge + Math.sin(a) * edge, y - Math.cos(a) * edge]);
     }
   return lathe([...line, [0, h / 2]], around);

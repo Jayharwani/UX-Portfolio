@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { frame, roomOn } from "./frame";
 
 /** how far above the middle of the picture the greeting stands, in units */
-const HI = { wide: 2.73, tall: 6.8 };
+const HI = { wide: 2.74, tall: 6.77 };
 
 /** The same cover, photographed. For a browser with no fast WebGL, a reader
  *  saving data, or a visit where the real one would have been late. */
@@ -29,7 +29,7 @@ export function HeroStill() {
   return (
     <div className="cx-still" ref={root}>
       <picture>
-        <source media="(max-aspect-ratio: 1 / 1)" srcSet="/comic/jay-tall.webp" width="1948" height="1950" />
+        <source media="(max-aspect-ratio: 1 / 1)" srcSet="/comic/jay-tall.webp" width="2098" height="2100" />
         <img src="/comic/jay-wide.webp" width="4200" height="1090" alt="" decoding="async" />
       </picture>
       <p className="cx-hi" aria-hidden="true">

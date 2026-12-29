@@ -57,7 +57,7 @@ function chart(): Float32Array {
 /** `light` is the coarser one a phone gets */
 export function buildEarth(light: boolean): Room {
   const map = chart();
-  const [across, up] = light ? [96, 56] : [132, 78];
+  const [across, up] = light ? [80, 48] : [88, 52];
   const read = (u: number, v: number) => {
     const [x, y] = [(((u % 1) + 1) % 1) * WIDE - 0.5, Math.min(HIGH - 1.001, Math.max(0, v * HIGH - 0.5))];
     const [i, j] = [Math.floor(x), Math.floor(y)];

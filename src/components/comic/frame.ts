@@ -10,12 +10,10 @@
 
 /** in units of the scene: the least that has to be in view, and how far it is
  *  from the middle of that up to the top of everything and down to the edge of
- *  the stage. Upright the greeting is on top, and is this tall. */
-const WIDE = { wide: 18.2, high: 10.9, up: 4.3, down: 3.45, say: 0 };
-const TALL = { wide: 9.7, high: 19.5, up: 6.8, down: 6.06, say: 0.9 };
-/** the greeting is never smaller than this many pixels */
-const SAY = 30;
-/** and this is how much air there is under the top row, and over the words */
+ *  the stage. Upright, Jay is on top, with the greeting next to him. */
+const WIDE = { wide: 20.4, high: 10.9, up: 4.3, down: 3.45 };
+const TALL = { wide: 9.7, high: 21, up: 9.3, down: 6.06 };
+/** and how much air there is under the top row, and over the words */
 const AIR = 14;
 const GAP = 8;
 
@@ -38,10 +36,8 @@ export function roomOn(stage: HTMLElement): Room {
 
 /** How many pixels to a unit, and how many units to raise the picture by. */
 export function frame(width: number, height: number, { head, foot }: Room) {
-  const { wide, high, up, down, say } = width < height ? TALL : WIDE;
-  const left = height - head - foot;
-  const unit = Math.min(width / wide, height / high, left / (up + down + say), (left - (say && SAY)) / (up + down));
+  const { wide, high, up, down } = width < height ? TALL : WIDE;
+  const unit = Math.min(width / wide, height / high, (height - head - foot) / (up + down));
   const half = height / unit / 2;
-  const top = up + (say && Math.max(say, SAY / unit));
-  return { unit, lift: Math.max(foot / unit - half + down, Math.min(0, half - top - head / unit)) };
+  return { unit, lift: Math.max(foot / unit - half + down, Math.min(0, half - up - head / unit)) };
 }

@@ -17,7 +17,7 @@ const LEGS: Spot[][] = [
 
 export function makePinch(forms: Forms, q: Fine) {
   const tube = (spots: Spot[], thick: number) =>
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spots.map(([x, y, z = 0]) => new THREE.Vector3(x, -y, z))), q(20), thick, q(10));
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spots.map(([x, y, z = 0]) => new THREE.Vector3(x, -y, z))), q(16), thick, q(8));
   const ball = (r: number, n = 24) => new THREE.SphereGeometry(r, q(n), q(n * 0.7));
   const [blue, red, white, black, blush] = [gloss(T.blue), gloss(T.red), gloss(T.paper), gloss(T.ink), clay(T.red)];
   const middle = put([-200, 210, 0]);
@@ -54,7 +54,7 @@ export function makePinch(forms: Forms, q: Fine) {
     .add(ball(1, 28), black, here(200, 226, onShell(200, 226), [0, 0, 0], [21, 25, 8]))
     .add(ball(1), blush, here(200, 238, onShell(200, 238) + 5, [0, 0, 0], [12, 9, 6]))
     .mesh();
-  gape.visible = false;
+  gape.visible = smile.castShadow = gape.castShadow = false;
 
   const upper = new Pile()
     .add(tube([[0, 0], [18, -6], [34, -24], [40, -46]], 13), blue)
@@ -82,13 +82,14 @@ export function makePinch(forms: Forms, q: Fine) {
       at.lookAt(at.position.clone().multiplyScalar(2));
       at.scale.set(1, 1, 0.22);
       at.updateMatrix();
-      pupil.add(ball(size, 28), f, at.matrix.clone());
+      pupil.add(ball(size, size > 20 ? 28 : 14), f, at.matrix.clone());
     };
     const k = s * 2;
     spot(43.5, 22, k, -2, black);
     spot(48.5, 8, k + 8, 7, white);
     spot(47.5, 3.8, k - 8, -12, white);
     const look = pupil.mesh();
+    look.castShadow = false;
     eye.add(new Pile().add(ball(45, 40), white).mesh(), look);
     return { eye, look };
   });

@@ -152,12 +152,12 @@ html:has(.cx) { scroll-behavior: auto; }
    below it there is only more yellow and more floor. */
 .cx-still { --floor: color-mix(in srgb, var(--sun) 92%, color-mix(in srgb, var(--red), var(--ink))); position: absolute; inset: 0; overflow: clip; background: linear-gradient(var(--sun) 50%, var(--floor) 50%); animation: cx-fade 0.2s both; }
 .cx-still img { position: absolute; left: 50%; top: calc(50% - var(--lift)); width: auto; max-width: none; height: calc(var(--unit) * 10.9); translate: -50% -50%; mask-image: linear-gradient(transparent, #000 5% 95%, transparent); }
-.cx-still .cx-hi { left: calc(50% - var(--unit) * 7.11); top: calc(50% - var(--lift) - var(--unit) * 2.73); translate: 0 -100%; }
+.cx-still .cx-hi { left: calc(50% - var(--unit) * 5.77); top: calc(50% - var(--lift) - var(--unit) * 2.74); translate: 0 -100%; }
 .cx-hero[data-hero="still"] .cx-who li { left: calc(50% + var(--unit) * var(--x)); top: calc(50% - var(--lift) + var(--unit) * var(--y)); transform: translateX(-50%); }
-.cx-who [data-sign="J"] { --x: -5.64; --y: 3.61; }
-.cx-who [data-sign="A"] { --x: -1.46; --y: 3.51; }
-.cx-who [data-sign="Y"] { --x: 2.82; --y: 3.40; }
-.cx-who [data-sign="dot"] { --x: 6.87; --y: 3.31; }
+.cx-who [data-sign="J"] { --x: -4.38; --y: 3.58; }
+.cx-who [data-sign="A"] { --x: -0.24; --y: 3.48; }
+.cx-who [data-sign="Y"] { --x: 4.01; --y: 3.38; }
+.cx-who [data-sign="dot"] { --x: 8.02; --y: 3.28; }
 
 /* ── the toys that fall into the pages ─────────────────────────────────── */
 .cx-toy { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; will-change: transform; }
@@ -218,7 +218,8 @@ html:has(.cx) { scroll-behavior: auto; }
 /* ══ other shapes of screen ═════════════════════════════════════════════ */
 /* the letters are in two rows, J and A on a shelf, and the words are a list */
 @media (max-aspect-ratio: 1 / 1) {
-  .cx-hi { font-size: clamp(34px, min(8.6vw, var(--air, 120px) * 0.38), 130px); }
+  /* next to Jay, on top of the A */
+  .cx-hi { font-size: calc(var(--unit, 36px) * 1.36); }
   .cx-who { inset: auto 5vw 2.8svh; display: grid; gap: 0.8svh; }
   .cx-who li { position: static; width: auto; max-width: none; font-size: clamp(11.5px, min(3.6vw, 2.2svh), 26px); text-align: left; }
   .cx-who b { display: inline; margin-right: 0.35em; font-size: clamp(15px, min(4.9vw, 3svh), 38px); }
@@ -226,8 +227,8 @@ html:has(.cx) { scroll-behavior: auto; }
   .cx-go b { display: inline-block; margin: 0.35em 0.5em 0 0; }
   .cx-go > span { display: inline; }
   .cx-hero[data-hero="still"] .cx-who li { transform: none; }
-  .cx-still img { height: calc(var(--unit) * 19.5); }
-  .cx-still .cx-hi { left: calc(50% - var(--unit) * 3.41); top: calc(50% - var(--lift) - var(--unit) * 6.8); }
+  .cx-still img { height: calc(var(--unit) * 21); }
+  .cx-still .cx-hi { left: calc(50% - var(--unit) * 0.44); top: calc(50% - var(--lift) - var(--unit) * 6.77); }
 }
 
 /* the last of them is two lines before it is in anybody's way */

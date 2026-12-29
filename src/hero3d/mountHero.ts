@@ -31,7 +31,7 @@ interface Options {
   surface: HTMLElement;
   /** pinned above the J */
   hello: HTMLElement;
-  /** the real buttons, one laid over the switch and one over Pinch */
+  /** the real buttons, laid over the switch, Pinch and Jay */
   spots: Map<Spot, HTMLElement>;
   /** what it says on the front of the stage, one under each thing */
   signs: HTMLElement[];
@@ -131,6 +131,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   const measure = () => {
     const air = hero.air();
     stage.style.setProperty("--air", `${Math.round(air.high)}px`);
+    stage.style.setProperty("--unit", `${air.unit.toFixed(2)}px`);
     hero.now.wide = hello.offsetWidth / air.unit;
     halves = signs.map((el) => el.offsetWidth / 2 + 20);
     for (const [what, el] of spots) {
@@ -192,6 +193,8 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     } else if (what === "pinch") {
       hero.poke(t);
       onMoment("poke");
+    } else if (what === "jay") {
+      if (!still) hero.trick();
     } else if (!still) {
       hero.press(what);
       /* a finger cannot hover, so a tap is all of it */
@@ -294,7 +297,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     pointer?.stop();
     for (const type of SKIPS) window.removeEventListener(type, skip, { capture: true });
     document.removeEventListener("visibilitychange", hide);
-    for (const name of ["--gone", "--cover", "--air"]) stage.style.removeProperty(name);
+    for (const name of ["--gone", "--cover", "--air", "--unit"]) stage.style.removeProperty(name);
     for (const name of ["data-gone", "data-writing"]) stage.removeAttribute(name);
     hero.dispose();
     renderer.dispose();

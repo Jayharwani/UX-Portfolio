@@ -4,10 +4,11 @@ import { LETTERS, type Key } from "./letters";
 import { DOWN, TIME, clamp01, rail, smooth, span, type Now, type Pick } from "./motion";
 import { RUN, edgeOf, riseOf } from "./stage";
 
-/** where everything stands: its left foot */
-export type Places = Record<Pick, [x: number, y: number]>;
+/** where everything stands: its left foot, or the middle of him for Jay */
+export type Places = Record<Pick | "jay", [x: number, y: number]>;
 export const placesFor = (tall: boolean): Places =>
-  tall ? { J: [-3.95, 7.15], A: [-0.25, 7.15], Y: [-4.1, 0], dot: [1.15, 0] } : { J: [-7.35, 0], A: [-3.6, 0], Y: [0.75, 0], dot: [6.05, 0] };
+  /* upright there is no room next to the J, so he stands on top of it */
+  tall ? { J: [-3.95, 7.15], A: [-0.25, 7.15], Y: [-4.1, 0], dot: [1.15, 0], jay: [-1.85, 12.15] } : { J: [-6.12, 0], A: [-2.37, 0], Y: [1.98, 0], dot: [7.28, 0], jay: [-7.9, 0] };
 export const middleOf = (at: Places, k: Key) => at[k][0] + LETTERS[k].wide / 2;
 
 /** the words, one to a step: how tall an em is, and where each one stands */
@@ -28,6 +29,8 @@ export function makeLens(tall: boolean, at: Places) {
   /** where the camera is, and what it looks at: at rest, in the intro, and on
    *  the way down */
   let rest = [V(), V()];
+  /** how far it is from the middle to the side of the screen */
+  let edge = 0;
   let intro = [rail([0, 1], rest), rail([0, 1], rest)];
   let down = intro;
 
@@ -39,6 +42,7 @@ export function makeLens(tall: boolean, at: Places) {
     const see = (wide: number, high: number) => Math.max(wide / 2 / SLOPE / camera.aspect, high / 2 / SLOPE);
     const { unit, lift } = frame(width, height, room);
     const far = see(0, height / unit);
+    edge = width / unit / 2;
     rest = tall ? [V(-1.2, 7.4 - lift, far), V(0, 5.7 - lift)] : [V(-2.2, 4.6 - lift, far), V(0, 2.5 - lift)];
 
     const [J, A, Y] = [middleOf(at, "J"), middleOf(at, "A"), middleOf(at, "Y")];
@@ -91,6 +95,7 @@ export function makeLens(tall: boolean, at: Places) {
   return {
     camera,
     aim,
+    edge: () => edge,
     fit,
     step,
     /** where it stands when nobody is pointing at anything */

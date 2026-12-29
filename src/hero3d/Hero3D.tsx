@@ -17,8 +17,8 @@ import type { Spot } from "./scene";
    -------------------------------------------------------------------------- */
 
 const READY_BY = 2000;
-/** the two things on the stage a keyboard can reach, in the order it does */
-const SPOTS = ["switch", "pinch"] as const;
+/** the things on the stage a keyboard can reach, in the order it does */
+const SPOTS = ["jay", "switch", "pinch"] as const;
 
 interface Props {
   /** scrolls out of sight as the ball hits the lens, and the loop can stop */
@@ -95,7 +95,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
     };
   }, [surface, stage, intro, onAct, onNight, onGo, onFail, say]);
 
-  const names = { pinch: "Poke Pinch the crab", switch: night ? "Turn the lights on" : "Turn the lights off" };
+  const names = { jay: "Ask Jay for a kickflip", pinch: "Poke Pinch the crab", switch: night ? "Turn the lights on" : "Turn the lights off" };
   return (
     <>
       <div className="cx-world" ref={host} data-up={up ? "" : undefined} />

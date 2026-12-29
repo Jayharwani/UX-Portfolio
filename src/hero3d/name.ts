@@ -152,7 +152,7 @@ export function makeName({ rooms, earth, cursor: arrow }: Made, tall: boolean, a
 
     const flying = a < ACT.Y;
     if (flying) now.trip = smooth(span(a, 0.1, 1.7));
-    else now.trip = intro ? smooth(span(clock, lands + 0.2, TIME.end)) : 1;
+    else now.trip = intro ? smooth(span(clock, lands + 0.2, TIME.flown)) : 1;
     if (flying) trip.show(now.trip, a - now.dt);
     else if (intro) trip.show(now.trip, clock);
     else trip.cruise(now.dt);
@@ -163,7 +163,6 @@ export function makeName({ rooms, earth, cursor: arrow }: Made, tall: boolean, a
 
   /** what a finger can hit: the whole letter, gaps and all */
   const boxes = each((k) => new THREE.Box3(new THREE.Vector3(0, 0, -DEPTH / 2), new THREE.Vector3(LETTERS[k].wide, LETTERS[k].tall, DEPTH / 2)));
-  const from = new THREE.Vector3();
   return {
     letters,
     walls,
@@ -177,8 +176,10 @@ export function makeName({ rooms, earth, cursor: arrow }: Made, tall: boolean, a
       pressed[k] = 0;
       if (act[k] > ACT[k]) act[k] = 0;
     },
-    /** how far the J is from where it stands */
-    moved: () => from.set(letters.J.position.x - at.J[0], letters.J.position.y - at.J[1], letters.J.position.z),
+    /** how far forward it has come */
+    pulled: (k: Key) => pull[k],
+    /** something has landed on it */
+    bump: (k: Key) => void (pressed[k] = 0),
     rise,
     step(now: Now) {
       stands(now);

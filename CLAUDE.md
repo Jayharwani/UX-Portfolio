@@ -25,10 +25,12 @@ What is particular to the comic:
 
 "Hi, I'm Jay.": J is a product designer, A is a coder, Y is a human, and the full
 stop is a ball that Pinch is holding still. It opens the page by dropping off the
-lens and ends the cover by landing back on it.
+lens and ends the cover by landing back on it. Jay is a toy on a skateboard who
+rides in and catches the pencil that wrote the greeting.
 
-- It is a separate chunk plus `three` and a worker, about 187 kB gzip together,
-  budget 195. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
+- It is a separate chunk plus `three` and a worker, about 193 kB gzip together,
+  budget 195, and draws at most 239k triangles, budget 240k. Both are nearly full:
+  something has to come out before anything else goes in. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
   be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
   for the other while somebody is reading.
 - **`motion.ts` has every moment**: `TIME` for the intro, `DOWN` for the way down.
@@ -36,10 +38,13 @@ lens and ends the cover by landing back on it.
   and they are out of date: `npm run build && npm run preview`, then
   `node scripts/stills.mjs`, which also takes the share card and prints where the
   words go for `.cx-still` in `comic-cover.css`.
-- `make.worker.ts` builds the letters, the globe, the words and Pinch. **Nothing
-  it imports may import `three`**, or the worker carries a second copy of it. Do
+- `make.worker.ts` builds the letters, the globe, the words, Pinch and Jay, in two
+  workers at once. **Nothing it imports may import `three`**, or the worker
+  carries a second copy of it. Do
   not call `computeVertexNormals()` on what `puff.ts` returns: the normals are
   relaxed on purpose.
+- **Jay is `figure.ts` (his shapes), `boy.ts` (his parts) and `rider.ts` (what he
+  does).** His shapes are distances, meshed by `mould.ts`; there is no model file.
 - **Every solid thing shares one material**, `toy()` in `kit.ts`. A second kind
   of material is another shader to compile, and that is spent out of the 2000 ms.
 - **Never hide or add a light.** One more or one fewer and every shader is made

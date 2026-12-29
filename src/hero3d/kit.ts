@@ -61,18 +61,43 @@ export class Pile {
     const [position, normal, paint] = [0, 0, 0].map(() => new Float32Array(points * 3));
     const finish = new Uint8Array(points * 4);
     const index = new Uint32Array(corners);
-    const v = new THREE.Vector3();
+    /* a letter's worth of points goes through here before the first frame, so it
+       is written out in numbers: an object for each of them takes three times as
+       long */
     const turn = new THREE.Matrix3();
     let [at, into] = [0, 0];
     for (const { s, f, m } of this.parts) {
       const n = s.position.length / 3;
-      turn.getNormalMatrix(m);
-      const feel = [f.rough, f.metal, f.coat, f.glow].map((x) => Math.round(x * 255));
+      const [e, t] = [m.elements, turn.getNormalMatrix(m).elements];
+      const [red, green, blue] = f.paint;
+      const [rough, metal, coat, glow] = [f.rough, f.metal, f.coat, f.glow].map((x) => Math.round(x * 255));
       for (let i = 0; i < n; i++) {
-        v.fromArray(s.position, i * 3).applyMatrix4(m).toArray(position, (at + i) * 3);
-        v.fromArray(s.normal, i * 3).applyMatrix3(turn).normalize().toArray(normal, (at + i) * 3);
-        paint.set(f.paint, (at + i) * 3);
-        finish.set(feel, (at + i) * 4);
+        const from = i * 3;
+        const to = (at + i) * 3;
+        const four = (at + i) * 4;
+        const x = s.position[from];
+        const y = s.position[from + 1];
+        const z = s.position[from + 2];
+        position[to] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        position[to + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        position[to + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        const u = s.normal[from];
+        const v = s.normal[from + 1];
+        const w = s.normal[from + 2];
+        const a = t[0] * u + t[3] * v + t[6] * w;
+        const b = t[1] * u + t[4] * v + t[7] * w;
+        const c = t[2] * u + t[5] * v + t[8] * w;
+        const long = Math.sqrt(a * a + b * b + c * c) || 1;
+        normal[to] = a / long;
+        normal[to + 1] = b / long;
+        normal[to + 2] = c / long;
+        paint[to] = red;
+        paint[to + 1] = green;
+        paint[to + 2] = blue;
+        finish[four] = rough;
+        finish[four + 1] = metal;
+        finish[four + 2] = coat;
+        finish[four + 3] = glow;
       }
       /* a mirrored part is inside out until its triangles go round the other way */
       const back = m.determinant() < 0 ? 1 : 0;

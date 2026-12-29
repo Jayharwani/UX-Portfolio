@@ -19,8 +19,8 @@ interface Parts {
   onPick(what: Pick | null): void;
   onUse(what: Thing, how: { touch: boolean }): void;
 }
-/** the switch is in the J, and Pinch is on the full stop */
-const pickOf = (what: Thing | null): Pick | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what);
+/** the switch is in the J, Pinch is on the full stop, and Jay is only himself */
+const pickOf = (what: Thing | null): Pick | null => (what === "switch" ? "J" : what === "pinch" ? "dot" : what === "jay" ? null : what);
 
 export function watchPointer({ stage, canvas, still, scene, onPick, onUse }: Parts) {
   const ray = new THREE.Raycaster();
