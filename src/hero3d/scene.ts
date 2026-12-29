@@ -1,313 +1,221 @@
 import * as THREE from "three";
-import { makeBoat } from "./boat";
-import { makeHeadline, type Balloon } from "./headline";
-import { POP, TOKENS as T } from "./kit";
-import { layoutFor, type Layout } from "./layout";
-import { FLAT, TIME, clamp01, lerp, outBack, smooth, span, thing, type Beat } from "./motion";
-import { makePinch } from "./pinch";
-import { makeScraps } from "./scraps";
-import { makeSea, waveAt } from "./sea";
-import type { Forms } from "./shapes";
-import { makeSky } from "./sky";
-import { makeStrings } from "./strings";
+import { makeGuard } from "./guard";
+import { setCoat } from "./kit";
+import { makeLamps } from "./lamps";
+import { makeLens, placesFor } from "./lens";
+import { DEPTH, KEYS, LETTERS, type Key } from "./letters";
+import type { Made } from "./make.worker";
+import { TIME, clamp01, near, smooth, span, type Now } from "./motion";
+import { makeRooms } from "./rooms";
+import { pencil, shelf, type Fine } from "./toys";
+
+/** everything on the stage that can be chosen */
+export type Thing = Key | "switch" | "pinch";
 
 /* --------------------------------------------------------------------------
-   MAKE IT POP.
+   HI, I'M JAY.
 
-   One step(t, dt) moves everything, in order: the circle, the camera, what the
-   circle has reached, the boat, Pinch, the two beats of the joke, then the
-   balloons and their strings. Sea level is y = 0 and the camera looks down
-   negative z.
+   A name is a house and the work lives in it. One step(t, dt) moves
+   everything, in order: the clock, the lights, the letters and their toys,
+   Pinch, the camera. The floor is y = 0, a letter is 5 tall, and the camera
+   looks down negative z.
    -------------------------------------------------------------------------- */
 
-const BOAT_Z = 1.6;
-const DEG = Math.PI / 180;
-
-export function createScene(canvas: HTMLCanvasElement, forms: Forms, size: { width: number; height: number; dpr: number; light: boolean }) {
+/** One renderer for as long as there is a canvas. A second one on the same
+ *  canvas believes everything the first one uploaded is still there. */
+export function createRenderer(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true, stencil: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
   if (!context) throw new Error("no fast WebGL 2");
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
-  /* the shaders write display values themselves; any conversion after them
-     washes the palette out */
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   /* asking after errors makes the browser stop and finish every shader there
-     and then, which costs a third of a second at the worst possible moment */
+     and then, which costs seconds at the worst possible moment */
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  setCoat(true);
+  return renderer;
+}
+
+export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; light: boolean }) {
+  let { width, height } = size;
+  const { light } = size;
+  const tall = width < height;
+  const at = placesFor(tall);
+  const q: Fine = (n) => (light ? Math.max(6, Math.round(n * 0.62)) : n);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
-  const sky = makeSky(scene, forms);
-  const sea = makeSea(scene, size.light);
-  const pinch = makePinch(forms);
-  const boat = makeBoat(pinch.group);
-  const headline = makeHeadline(scene, forms);
-  const strings = makeStrings(scene, headline.letters);
-  const scraps = makeScraps(scene);
-  scene.add(boat.group);
-  const hull = thing(0, 0.4);
-  const things = [...sky.clouds, ...headline.letters, hull];
+  const rooms = makeRooms(made.rooms, at, q, light);
+  const { letters } = rooms;
+  for (const k of KEYS) scene.add(letters[k]);
+  const lamps = makeLamps(scene, letters, rooms.walls, at, light ? 1024 : 2048);
+  const guard = makeGuard(made.forms, q, at.dot);
+  letters.dot.add(guard.group);
+  const { under } = lamps.shade;
+  /* and the same soft dark inside the rooms, under what stands in them */
+  under(letters.J, 1.62, 0.2, 0.55, 1.6, 1.7);
+  under(letters.Y, 2.05, 0.2, 0.25, 2, 1.6);
+  const post = pencil(tall ? 4.05 : 3.1, q);
+  if (tall) {
+    post.position.set(3.95, 0, 0.2);
+    under(scene, 3.95, 0, 0.2, 1, 1);
+    const plank = shelf();
+    plank.position.y = 5.5;
+    scene.add(plank);
+  } else {
+    post.position.set(at.J[0] - 0.62, 0.02, 1);
+    post.rotation.set(-0.2, 0.2, -0.17);
+    under(scene, at.J[0] - 0.55, 0, 1, 1.2, 1);
+  }
+  scene.add(post, guard.jet);
+  under(scene, at.dot[0] + 1, 0, 1.2, 2.4, 1.6);
 
-  let l: Layout;
-  let dpr = 1;
-  /** the canvas in device pixels, and a circle that covers all of it */
-  let [W, H, whole] = [0, 0, 0];
-  const resize = (width: number, height: number, ratio = dpr) => {
-    dpr = ratio;
-    [W, H] = [width * dpr, height * dpr];
-    whole = Math.hypot(W, H) * 1.05;
-    l = layoutFor(width, height);
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width, height, false);
-    POP.res.value.set(width, height);
-    POP.dpr.value = dpr;
-    camera.aspect = width / height;
-    sky.layout(l);
-    headline.layout(l);
+  const lens = makeLens(tall, at);
+  const { camera } = lens;
+  const fit = (w: number, h: number) => {
+    [width, height] = [w, h];
+    renderer.setSize(w, h, false);
+    lens.fit(w, h);
   };
-  resize(size.width, size.height, size.dpr);
+  fit(width, height);
 
-  const st = {
-    clock: 0,
+  const now: Now = {
+    t: 0,
+    dt: 0,
     intro: true,
-    /** the boat: where, how fast, and where it has been asked to go */
-    x: 0,
-    speed: 0,
-    goal: 0,
-    /** stop where it is */
-    hold: false,
-    /** a jolt up or down, sprung */
-    lift: 0,
-    lifting: 0,
-    /** the same for Pinch */
-    hop: 0,
-    hopping: 0,
-    /** when he was last shocked, and last snapped his claws */
-    shock: -9,
-    snap: -9,
-    /** 0 at the surface, 1 under it */
+    clock: 0,
+    night: 1,
+    wantNight: false,
+    power: { J: 0, A: 0, Y: 0, dot: 0 },
+    pick: null,
+    look: { x: 0, y: 0 },
     dive: 0,
-    look: new THREE.Vector2(),
-    pointer: new THREE.Vector2(99, 99),
-    snapped: false,
-    stamped: false,
+    into: "J",
   };
-  const spot = new THREE.Vector3();
-  const tip = new THREE.Vector3();
-  const knots = [new THREE.Vector3(), new THREE.Vector3()];
-  const onScreen = (v: THREE.Vector3): [number, number] => {
-    spot.copy(v).project(camera);
-    return [(spot.x * 0.5 + 0.5) * W, (spot.y * 0.5 + 0.5) * H];
-  };
-  const aimAtClaw = () => {
-    pinch.claws[0].claw.localToWorld(tip.set(0, 50, 20));
-    POP.popAt.value.set(...onScreen(tip));
-  };
-
   /** straight to the finished picture */
   const skip = () => {
-    if (!st.intro) return;
-    Object.assign(st, { intro: false, clock: 99, hop: 0, hopping: 0, shock: -9 });
-    sea.amp.value = 1;
-    for (const o of things) Object.assign(o, { on: true, at: -9 });
-    headline.settle();
-  };
-  /** flatten the world, then snap it back */
-  const replay = () => {
-    if (st.intro) return false;
-    aimAtClaw();
-    Object.assign(st, { intro: true, clock: -0.5, snapped: false, stamped: false });
-    return true;
-  };
-  const pop = (o: Balloon, t: number) => {
-    /* three down at most, or it stops being a headline */
-    if (t - o.popped < 1.6 || headline.letters.filter((other) => t - other.popped < 1.2).length >= 3) return false;
-    o.popped = st.shock = t;
-    scraps.burst(o.at3.x, o.at3.y, 0.3, 16, o.red ? [T.red, T.coral, T.paper] : [T.paper, T.sunPale, T.glass], 3.2, 2.4);
-    return true;
-  };
-  const poke = (t: number) => {
-    st.hopping = 7;
-    st.snap = t;
+    if (!now.intro) return;
+    Object.assign(now, { intro: false, clock: 99, night: +now.wantNight, power: { J: 1, A: 1, Y: 1, dot: 1 } });
   };
 
-  function circleAndLens(c: number) {
-    /* on a replay it closes first, then opens again from the claw */
-    const wave = c < 0 ? (-c / 0.5) ** 2 : span(c, TIME.snap, TIME.snap + TIME.wave);
-    POP.popR.value = !st.intro ? 1e6 : c < 0 ? whole * wave : c < TIME.snap ? -1e3 : whole * (1 - (1 - wave) ** 2);
-    POP.wipe.value = c < 0 ? 1e6 : lerp(-80 * dpr, W + H * 0.35 + 80 * dpr, smooth(span(c, ...TIME.wipe)));
-    /* almost no perspective while it is a drawing; the pop opens the lens as
-       the camera swings past the balloons and back */
-    const lens = !st.intro ? 1 : c < 0 ? wave : smooth(span(c, TIME.snap, TIME.snap + 1.35));
-    const swing = c > 0 && st.intro ? Math.sin(Math.PI * smooth(span(c, TIME.snap, TIME.end - 0.1))) : 0;
-    const under = st.dive * st.dive * (3 - 2 * st.dive);
-    camera.fov = lerp(5, 30, lens);
-    const back = l.viewHeight / 2 / Math.tan((camera.fov * DEG) / 2);
-    /* the near plane travels with it: everything flat is 3 percent deep, and
-       a fixed one leaves too little precision to keep it from flickering */
-    camera.near = back * 0.4;
-    camera.far = back + 70;
-    camera.updateProjectionMatrix();
-    camera.position.set((st.look.x * 0.9 - swing * 4.2) * (1 - under), lerp(1.7 + st.look.y * 0.35 + swing * 0.7, -9, under), back - under * 2);
-    camera.lookAt(0, lerp(2.2, -9, under), 0);
-    camera.updateMatrixWorld();
-    return back;
-  }
-
-  function inflate(t: number) {
-    for (const o of things) {
-      const [x, y] = onScreen(tip.set(o.x, o.y, 0));
-      const on = POP.popR.value > Math.hypot(x - POP.popAt.value.x, y - POP.popAt.value.y);
-      if (on !== o.on) {
-        o.on = on;
-        o.at = st.intro ? t : -9;
-      }
-      o.full = on ? Math.max(FLAT, outBack((t - o.at) / 0.6, 2.4)) : Math.max(FLAT, 1 - (t - o.at) / 0.16);
+  function brighten({ dt, clock: c }: Now) {
+    for (const k of KEYS) {
+      const since = c - TIME.lights[k];
+      if (now.intro) now.power[k] = since < 0 ? 0 : since < 0.05 ? 0.7 : since < 0.1 ? 0.15 : 0.6 + 0.4 * span(since, 0.1, 0.3);
+      else now.power[k] = near(now.power[k], now.pick === k ? 1.35 : now.pick && now.night > 0.5 ? 0.45 : 1, 8, dt);
     }
+    const want = +now.wantNight;
+    if (now.intro) now.night = 1 - smooth(span(c, ...TIME.dawn));
+    else now.night = Math.abs(now.night - want) < 0.002 ? want : near(now.night, want, 4.5, dt);
   }
-
-  function float({ t, dt }: Beat) {
-    const live = st.intro ? clamp01(hull.full) : 1;
-    sea.amp.value = lerp(sea.amp.value, hull.on ? 1 : 0, 1 - Math.exp(-dt * 5));
-    const amp = sea.amp.value;
-    if (st.hold) st.goal = st.x;
-    st.speed += ((st.goal * live - st.x) * 5 - st.speed * (st.hold ? 14 : 3.2)) * dt;
-    st.x += st.speed * dt;
-    st.lifting += (-st.lift * 60 - st.lifting * 6) * dt;
-    st.lift += st.lifting * dt;
-    const tilt = ((waveAt(st.x + 1.2, BOAT_Z, t) - waveAt(st.x - 1.2, BOAT_Z, t)) / 2.4) * amp;
-    boat.group.position.set(st.x, waveAt(st.x, BOAT_Z, t) * amp + 0.27 + st.lift, BOAT_Z * live);
-    boat.group.rotation.set(0.04 * Math.sin(t * 1.1) * amp, st.speed * 0.13, tilt * 0.6 - st.speed * 0.05);
-    boat.group.scale.set(l.boat, l.boat, l.boat * hull.full);
-    sea.boat.value.set(st.x, live, BOAT_Z);
-  }
-
-  function act({ t, dt, intro, clock: c }: Beat) {
-    st.hopping += (-st.hop * 90 - st.hopping * 7) * dt;
-    st.hop += st.hopping * dt;
-    const rise = c < 0 ? 1 : outBack(span(c, ...TIME.crew), 1.7);
-    const wind = intro && c > 0 ? smooth(span(c, 0.93, 1.13)) * (1 - smooth(span(c, TIME.snap, TIME.snap + 0.08))) : 0;
-    pinch.group.visible = c < 0 || c > TIME.crew[0];
-    pinch.group.position.set(0, -200 + 350 * rise + st.hop * 70 - wind * 14, -6);
-    pinch.group.scale.set(0.98 * (1 - st.hop * 0.1 + wind * 0.03), 0.98 * (1 + st.hop * 0.14 - wind * 0.06), 0.98);
-
-    const shocked = t - st.shock < 0.75;
-    pinch.gape.visible = shocked;
-    pinch.smile.visible = !shocked;
-    const blink = t % 5.2 > 5.02 && !shocked;
-    const wide = shocked ? 1.12 : 1;
-    const quick = 1 - Math.exp(-dt * 17);
-    /* up at the headline, then at you; and down at the deadline when it lands */
-    const [gx, gy] = intro && c > 0 && c < TIME.snap ? [0, 0.9 * (1 - span(c, 0.9, 1.05))] : intro && c > TIME.stamp ? [0, -0.9] : [st.look.x, st.look.y];
-    for (const { eye, pupil } of pinch.eyes) {
-      eye.scale.set(wide, wide * (blink ? 0.12 : 1), wide);
-      pupil.rotation.y += (gx * 0.42 - pupil.rotation.y) * quick;
-      pupil.rotation.x += (-gy * 0.38 - pupil.rotation.x) * quick;
-    }
-    const since = t - st.snap;
-    pinch.claws.forEach(({ arm, finger }, i) => {
-      arm.rotation.z = Math.sin(t * 1.8 + i * 1.9) * 0.05 * sea.amp.value - wind * 0.25;
-      finger.rotation.z = (-16 - wind * 16 + (since < 0.5 ? Math.abs(Math.sin(since * 18)) * 24 : 0)) * DEG;
-    });
-    boat.group.updateWorldMatrix(true, true);
-  }
-
-  function joke({ t, intro, clock: c }: Beat) {
-    if (intro && !st.snapped && c >= TIME.snap) {
-      st.snapped = true;
-      st.snap = t;
-      st.hopping = 5;
-      aimAtClaw();
-      scraps.burst(tip.x, tip.y, 1.8, 20, [T.red, T.paper, T.sun], 4, 3);
-    }
-    if (intro && !st.stamped && c >= TIME.stamp + 0.14) {
-      st.stamped = true;
-      st.lifting = -2.6;
-      st.shock = t;
-      scraps.burst(st.x, 0.5, 2.3, 14, [T.paper, T.glass], 3.4, 2.2);
-    }
-    boat.stamp(intro ? (c < 0 ? +(c < -0.15) : span(c, TIME.stamp, TIME.stamp + 0.14)) : 1);
-  }
-
   function step(t: number, delta: number) {
-    const dt = clamp01(delta * 30) / 30;
-    sea.time.value = t;
-    if (st.intro) {
-      const was = st.clock;
-      st.clock += dt;
-      /* a replay has everything drawn already, so it starts at the wind-up */
-      if (was < 0 && st.clock >= 0) st.clock = TIME.crew[1];
-      if (st.clock >= TIME.end) {
-        st.intro = false;
-        st.clock = 99;
-      }
+    now.t = t;
+    now.dt = clamp01(delta * 30) / 30;
+    if (now.intro) {
+      now.clock += now.dt;
+      if (now.clock >= TIME.end) skip();
     }
-    const beat: Beat = { t, dt, intro: st.intro, clock: st.clock };
-    const back = circleAndLens(st.clock);
-    inflate(t);
-    float(beat);
-    act(beat);
-    joke(beat);
-    pinch.claws.forEach(({ claw }, i) => claw.localToWorld(knots[i].set(0, -8, 0)));
-    headline.step(beat, { drag: st.x, jolt: st.lift, pointer: st.pointer, lean: st.look.x * l.viewWidth * 0.005 });
-    strings(beat, knots[1], knots[0], l.portrait ? 0.017 : 0.014);
-    sky.step(t, l, back);
-    scraps.step(dt);
+    brighten(now);
+    lamps.step(now);
+    rooms.step(now);
+    guard.step(now);
+    lens.step(now);
   }
+
+  const spot = new THREE.Vector3();
+  /** where a point in the world is on the page, in CSS pixels */
+  const toScreen = (x: number, y: number, z = DEPTH / 2): [number, number] => {
+    spot.set(x, y, z).project(camera);
+    return [(spot.x * 0.5 + 0.5) * width, (0.5 - spot.y * 0.5) * height];
+  };
+  const inverse = new THREE.Matrix4();
+  const ray = new THREE.Ray();
+  /** how far along a ray it meets something, or infinity */
+  const meets = (from: THREE.Ray, box: THREE.Box3, o: THREE.Object3D) => {
+    ray.copy(from).applyMatrix4(inverse.copy(o.matrixWorld).invert());
+    return ray.intersectBox(box, spot) ? spot.applyMatrix4(o.matrixWorld).distanceTo(from.origin) : Infinity;
+  };
+  const lever = new THREE.Box3(new THREE.Vector3(-0.46, -0.82, -0.3), new THREE.Vector3(0.46, 0.82, 0.6));
 
   return {
-    st,
+    now,
+    at,
+    tall,
     camera,
-    renderer,
-    letters: headline.letters,
-    pinch: pinch.group,
-    get layout() {
-      return l;
-    },
     step,
-    render: () => renderer.render(scene, camera),
+    fit,
+    skip,
+    toScreen,
+    render() {
+      /* no sun, no shadows: nothing to draw them for */
+      renderer.shadowMap.needsUpdate = now.night < 1;
+      renderer.render(scene, camera);
+    },
+    /** the switch, then Pinch, then the letters: the switch is inside the J */
+    hit(from: THREE.Ray): Thing | null {
+      if (meets(from, lever, rooms.lever) < Infinity) return "switch";
+      if (meets(from, guard.box, guard.group) < Infinity) return "pinch";
+      const [k, far] = KEYS.map((key) => [key, meets(from, rooms.boxes[key], letters[key])] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
+      return far < Infinity ? k : null;
+    },
+    /** a box round something, for the button that stands in for it */
+    outline(what: Thing) {
+      const [x, y] = what === "switch" ? at.J : what === "pinch" ? at.dot : at[what];
+      const [l, b, r, t] = what === "switch" ? [2.1, 2.1, 3.1, 3.9] : what === "pinch" ? [0, 1.95, 2.1, 4.05] : [0, 0, LETTERS[what].wide, LETTERS[what].tall];
+      const [x0, y0] = toScreen(x + l, y + t);
+      const [x1, y1] = toScreen(x + r, y + b);
+      return { x: x0, y: y0, wide: x1 - x0, high: y1 - y0 };
+    },
+    poke(t: number) {
+      guard.jump(5.5);
+      guard.gasp(t);
+    },
     /** compiled, uploaded and drawn once with everything in it, so that
      *  nothing is left to do for the first time half way through the intro */
     async ready(by: number) {
+      renderer.shadowMap.needsUpdate = true;
       await renderer.compileAsync(scene, camera);
       const hidden: THREE.Object3D[] = [];
       scene.traverse((o) => {
         if (!o.visible) hidden.push(o);
         o.visible = true;
+        o.frustumCulled = false;
       });
       renderer.render(scene, camera);
       for (const o of hidden) o.visible = false;
       /* the card does all that in its own time. Start before it has finished
          and the intro stands still for a quarter of a second. That is worth
          waiting for only while there is time: a stutter beats no 3D at all */
-      const done = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      context.flush();
-      while (done && performance.now() < by && !context.isContextLost() && context.getSyncParameter(done, context.SYNC_STATUS) !== context.SIGNALED) await new Promise((r) => setTimeout(r, 8));
-      context.deleteSync(done);
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      while (done && performance.now() < by && !gl.isContextLost() && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, 8));
+      gl.deleteSync(done);
     },
-    resize,
-    skip,
-    replay,
-    pop,
-    poke,
-    /** has the circle got to this point yet? CSS pixels, y down */
-    covered: (x: number, y: number) => POP.popR.value > Math.hypot(x * dpr - POP.popAt.value.x, H - y * dpr - POP.popAt.value.y),
-    /** the box his 2D drawing would be in, in CSS pixels, for the DOM parts
-     *  that belong to him: the button and what he says */
-    crewBox() {
-      const wide = (600 * l.boat * l.height * l.rest) / (l.viewHeight * (l.rest - BOAT_Z));
-      const [x, y] = onScreen(boat.group.localToWorld(tip.set(0, 365, 0)));
-      return { x: x / dpr - wide / 2, y: (H - y) / dpr, wide };
+    /** one step down for a machine that is not keeping up */
+    ease(level: number) {
+      if (level === 2) {
+        lamps.sun.shadow.mapSize.set(1024, 1024);
+        lamps.sun.shadow.map?.dispose();
+        lamps.sun.shadow.map = null;
+      }
+      if (level === 3) setCoat(false);
+      if (level === 4) lamps.save();
     },
     dispose() {
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();
-        for (const each of [m.material ?? []].flat()) each.dispose();
+        for (const each of [m.material ?? []].flat() as (THREE.Material & { map?: THREE.Texture })[]) {
+          each.map?.dispose();
+          each.dispose();
+        }
+        if (o instanceof THREE.InstancedMesh || o instanceof THREE.Light) o.dispose();
       });
-      renderer.dispose();
-      renderer.forceContextLoss();
+      scene.environment?.dispose();
     },
   };
 }
+
 export type HeroScene = ReturnType<typeof createScene>;

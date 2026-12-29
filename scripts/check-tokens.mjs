@@ -75,18 +75,18 @@ if (!uiBlock) problems.push("could not find the UI block in tokens.ts");
 
 /* THE COMIC, WHICH IS THE HOMEPAGE NOW, HAS THE SAME PROBLEM. Its colours are
    declared on .cx in comic.css and the 3D hero needs them as numbers, so
-   src/hero3d/kit.ts holds a second copy of the ones it uses. */
-const kit = readFileSync("src/hero3d/kit.ts", "utf8");
+   src/hero3d/paint.ts holds a second copy of the ones it uses. */
+const kit = readFileSync("src/hero3d/paint.ts", "utf8");
 const comic = readFileSync("src/styles/comic.css", "utf8");
 const heroBlock = kit.slice(kit.indexOf("export const TOKENS"), kit.indexOf("};", kit.indexOf("export const TOKENS")));
 const hero = [...heroBlock.matchAll(/^\s*([a-zA-Z]+):\s*"(#[0-9a-fA-F]{6})"/gm)];
 for (const [, k, v] of hero) {
   const name = k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   const m = comic.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
-  if (!m) problems.push(`${k} is in hero3d/kit.ts (${v}) and there is no --${name} in comic.css`);
-  else if (m[1].toLowerCase() !== v.toLowerCase()) problems.push(`${k} is ${v} in hero3d/kit.ts and --${name} is ${m[1]} in comic.css`);
+  if (!m) problems.push(`${k} is in hero3d/paint.ts (${v}) and there is no --${name} in comic.css`);
+  else if (m[1].toLowerCase() !== v.toLowerCase()) problems.push(`${k} is ${v} in hero3d/paint.ts and --${name} is ${m[1]} in comic.css`);
 }
-if (!hero.length) problems.push("could not find TOKENS in src/hero3d/kit.ts");
+if (!hero.length) problems.push("could not find TOKENS in src/hero3d/paint.ts");
 
 if (problems.length) {
   console.error(`Token check FAILED:\n  ${problems.join("\n  ")}`);

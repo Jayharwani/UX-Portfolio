@@ -4,7 +4,7 @@
 export function Rim() {
   return (
     <svg className="cx-rim" viewBox="0 0 100 121" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d="M0 121V60H100V121Z" />
+      <path d="M-1 121V60H101V121Z" />
       <path d="M-2 60H102" />
     </svg>
   );

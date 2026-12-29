@@ -22,19 +22,34 @@ import { ACTS } from "./acts";
    -------------------------------------------------------------------------- */
 
 const clamp = gsap.utils.clamp;
+let scroller: Lenis | null = null;
+/** Pages do not start on whole pixels, and half of one is enough to see the
+ *  line along the top of them. They stick, so a little too far is just right. */
+const PAST = 2;
+
+/** There at once. The cover calls this while the whole screen is already the
+ *  colour of the page it is going to, so there is no move to see. */
+export function jumpTo(id: string, focus: boolean) {
+  const to = document.getElementById(id);
+  if (!to) return;
+  if (scroller) scroller.scrollTo(to, { immediate: true, force: true, offset: PAST });
+  else to.scrollIntoView();
+  /* a keyboard carries on from where it has just been sent */
+  if (focus) to.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+}
 
 export function turnPages(root: HTMLElement): () => void {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
-  const lenis = new Lenis({ lerp: 0.115, anchors: true });
+  const lenis = new Lenis({ lerp: 0.115, anchors: { offset: PAST } });
+  scroller = lenis;
   const raf = (time: number) => lenis.raf(time * 1000);
   lenis.on("scroll", ScrollTrigger.update);
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
 
-  const stage = root.querySelector<HTMLElement>(".cx-stage")!;
   const turns = [...root.querySelectorAll<HTMLElement>(".cx-turn")];
   const cards = turns.map((t) => t.querySelector<HTMLElement>(".cx-card")!);
   /* where each page starts, measured when that can change and never while
@@ -52,10 +67,6 @@ export function turnPages(root: HTMLElement): () => void {
   const mm = gsap.matchMedia(root);
   mm.add({ row: "(min-width: 901px)", column: "(max-width: 900px)" }, (ctx) => {
     const { row } = ctx.conditions as { row: boolean };
-    /* the camera is under by one stage's worth of scroll, and this comes in on the way */
-    const under = (p: number) => () => stage.offsetHeight * p;
-    gsap.fromTo(root.querySelector(".cx-below"), { opacity: 0, scale: 0.7, y: 90 }, { opacity: 1, scale: 1, y: 0, ease: "back.out(1.6)", scrollTrigger: { trigger: root, start: under(0.55), end: under(0.88), scrub: 0.4 } });
-    ScrollTrigger.create({ trigger: turns[0], start: "top top", onEnter: () => stage.setAttribute("data-covered", ""), onLeaveBack: () => stage.removeAttribute("data-covered") });
     turns.forEach((turn, i) => {
       const key = turn.dataset.key ?? "";
       if (key !== "hello") arrive(turn, row);
@@ -98,7 +109,7 @@ export function turnPages(root: HTMLElement): () => void {
       const p = clamp(0, 1, top / view);
       const arch = Math.sin(p * Math.PI) * 46 + bend * 1.5 * Math.min(1, p * 5);
       const d = `Q50 ${(60 - clamp(-55, 110, arch) * 2).toFixed(1)} `;
-      rims[i][0].setAttribute("d", `M0 121V60${d}100 60V121Z`);
+      rims[i][0].setAttribute("d", `M-1 121V60${d}101 60V121Z`);
       rims[i][1].setAttribute("d", `M-2 60${d}102 60`);
     });
   };
@@ -122,7 +133,7 @@ export function turnPages(root: HTMLElement): () => void {
 
   if (window.location.hash.length > 1) {
     const to = document.getElementById(window.location.hash.slice(1));
-    if (to) requestAnimationFrame(() => lenis.scrollTo(to, { immediate: true }));
+    if (to) requestAnimationFrame(() => lenis.scrollTo(to, { immediate: true, offset: PAST }));
   }
 
   return () => {
@@ -133,6 +144,7 @@ export function turnPages(root: HTMLElement): () => void {
     tall.disconnect();
     mm.revert();
     lenis.destroy();
+    scroller = null;
   };
 }
 

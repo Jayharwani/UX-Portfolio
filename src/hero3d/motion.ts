@@ -1,38 +1,68 @@
-/** the intro, in seconds. The gap between the snap and the stamp is comic
- *  timing: do not shorten it. */
-export const TIME = { wipe: [0, 0.6], crew: [0.5, 0.9], snap: 1.2, wave: 1.1, stamp: 2.45, end: 3.2 } as const;
+import * as THREE from "three";
+import type { Key } from "./letters";
 
-/** how deep everything is before it pops, as a share of its real depth */
-export const FLAT = 0.03;
+/** The intro, in seconds. The camera is at one stop after another and never
+ *  stands still in between: the first two are the switch and the burger, then
+ *  one per letter, and the last is the whole name. */
+export const TIME = {
+  flip: 0.35,
+  stops: [0.5, 1.05, 1.6, 2.15, 2.65, 3.75],
+  lights: { J: 0.45, A: 1.15, Y: 1.7, dot: 2.2 } as Record<Key, number>,
+  dawn: [3.15, 4.3],
+  land: 3.5,
+  /** when the words come in */
+  words: 3.75,
+  end: 4.6,
+} as const;
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** how far t has got from a to b, 0 to 1 */
 export const span = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 export const smooth = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
-export const outBack = (x: number, k = 1.9) => {
-  const p = clamp01(x) - 1;
-  return 1 + (k + 1) * p ** 3 + k * p ** 2;
-};
+/** some of the way from here to there, the same at any frame rate */
+export const near = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
 
-/** Anything that is flat until the circle reaches it. x and y are where the
- *  circle has to get to. */
-export interface Thing {
-  x: number;
-  y: number;
-  on: boolean;
-  /** when it was reached */
-  at: number;
-  /** how inflated it is: FLAT, then past 1 and back to it */
-  full: number;
+/** One continuous move through timed stops, at full speed through all of them
+ *  but the first and the last. */
+export function rail(times: readonly number[], stops: THREE.Vector3[]) {
+  const last = times.length - 1;
+  const speed = stops.map((_, k) => (k === 0 || k === last ? new THREE.Vector3() : stops[k + 1].clone().sub(stops[k - 1]).divideScalar(times[k + 1] - times[k - 1])));
+  return (t: number, out: THREE.Vector3) => {
+    if (t <= times[0]) return out.copy(stops[0]);
+    if (t >= times[last]) return out.copy(stops[last]);
+    let i = 0;
+    while (t > times[i + 1]) i++;
+    const h = times[i + 1] - times[i];
+    const s = (t - times[i]) / h;
+    const [s2, s3] = [s * s, s * s * s];
+    return out
+      .copy(stops[i])
+      .multiplyScalar(2 * s3 - 3 * s2 + 1)
+      .addScaledVector(speed[i], (s3 - 2 * s2 + s) * h)
+      .addScaledVector(stops[i + 1], -2 * s3 + 3 * s2)
+      .addScaledVector(speed[i + 1], (s3 - s2) * h);
+  };
 }
-export const thing = (x = 0, y = 0): Thing => ({ x, y, on: false, at: -9, full: FLAT });
 
-/** what every part of the scene is told, every frame */
-export interface Beat {
+/** everything that is true right now */
+export interface Now {
+  /** seconds since it opened, and since the last frame */
   t: number;
   dt: number;
   intro: boolean;
-  /** the intro's own clock; below zero while a replay is closing the circle */
+  /** the intro's own clock */
   clock: number;
+  /** 0 in daylight, 1 in the dark, and which one has been asked for */
+  night: number;
+  wantNight: boolean;
+  /** how brightly each room is lit */
+  power: Record<Key, number>;
+  /** the letter being pointed at */
+  pick: Key | null;
+  /** where the pointer is, -1 to 1, eased */
+  look: { x: number; y: number };
+  /** how far into a letter the camera is, and which */
+  dive: number;
+  into: Key;
 }

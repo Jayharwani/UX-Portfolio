@@ -1,140 +1,189 @@
 import * as THREE from "three";
-import { outlines } from "./outline";
-import type { Form } from "./puff";
+import { LIGHT } from "./light";
+import { TOKENS, linear, type Finish, type Paint } from "./paint";
 
 /* --------------------------------------------------------------------------
    WHAT EVERYTHING IS MADE OF.
 
-   Soft vinyl with an ink line round it. There are no lights, shadows or
-   textures: the shading is two tokens and a highlight, worked out here, so a
-   colour on screen is a colour in comic.css and nothing in between.
+   One material. Colour, roughness, lacquer and glow travel with the vertices
+   (see Finish in paint.ts), so a burger with five materials is one mesh, and
+   the graphics card compiles one big shader before the first frame instead of
+   a dozen. That is most of the difference between a hero that is up in a
+   second and one that is up in five.
    -------------------------------------------------------------------------- */
 
-/** The .cx tokens from comic.css. scripts/check-tokens.mjs fails if the two
- *  ever disagree. Nothing else is allowed on screen but mixes of these. */
-export const TOKENS = {
-  ink: "#141833",
-  inkSoft: "#565e9c",
-  paper: "#fffdf7",
-  sun: "#ffc93c",
-  sunPale: "#ffe08a",
-  blue: "#3e74ff",
-  blueDeep: "#2452d6",
-  red: "#ff5d3d",
-  coral: "#ff9478",
-  glass: "#c4f0ff",
-  sea: "#2fbccb",
-  seaDeep: "#0f6f8a",
-};
-export type Paint = string | THREE.Color;
-/* kept in display space from here to the screen, which is what makes a token
-   come out as its own hex and not a washed-out neighbour of it */
-export const color = (c: Paint) => (c instanceof THREE.Color ? c : new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace));
-export const mix = (a: Paint, b: Paint, t: number) => color(a).clone().lerp(color(b), t);
-const vec3 = (c: Paint) => {
-  const { r, g, b } = color(c);
-  return `vec3(${[r, g, b].map((v) => v.toFixed(5)).join(", ")})`;
-};
+export const color = (p: Paint) => new THREE.Color().setRGB(...linear(p));
 
-/** THE POP. One circle, shared by every material. Outside it a surface draws
- *  as paper and ink; inside it, as itself. Units are device pixels. It is
- *  module state, so only one hero can be up at a time. */
-export const POP = {
-  popAt: { value: new THREE.Vector2() },
-  popR: { value: 1e6 },
-  wipe: { value: 1e6 },
-  dpr: { value: 1 },
-  res: { value: new THREE.Vector2(1, 1) },
-};
-/* board() is the dotted artboard. The page paints the same dots in CSS while
-   it waits, so what the wipe has not reached has to match them exactly. */
-export const POP_GLSL = `
-  uniform vec2 popAt; uniform float popR, wipe, dpr;
-  const vec3 PAPER = ${vec3(TOKENS.paper)}; const vec3 INK = ${vec3(TOKENS.ink)};
-  vec3 board() { vec2 g = mod(gl_FragCoord.xy / dpr, 26.) - 13.; return mix(${vec3(mix(TOKENS.paper, TOKENS.inkSoft, 0.3))}, PAPER, smoothstep(.9, 1.7, length(g))); }
-  vec3 popMix(vec3 full, vec3 line) {
-    vec2 p = gl_FragCoord.xy; float d = distance(p, popAt);
-    vec3 c = mix(board(), line, smoothstep(wipe + 60. * dpr, wipe, p.x + p.y * .35));  // the drawing arrives left to right
-    c = mix(c, full, smoothstep(popR + 1., popR - 1., d));                              // inside the circle the world is real
-    float e = popR - d, w = (8. + popR / dpr * .03) * dpr;                              // its edge: an ink line, then a band of paper
-    c = mix(c, PAPER, step(0., e) * step(e, w)); return mix(c, INK, step(0., e) * step(e, 5. * dpr));
-  }`;
-
-const LIGHT = new THREE.Vector3(-0.5, 0.78, 0.62).normalize();
-
-interface Vinyl {
-  gloss?: number;
-  /** what the sea throws back up at it */
-  bounce?: Paint;
-  /** one normal per face, for folded paper */
-  faceted?: boolean;
-  side?: THREE.Side;
-}
-export function vinyl(lit: Paint, shade: Paint, { gloss = 0, bounce = shade, faceted = false, side = THREE.FrontSide }: Vinyl = {}) {
-  return new THREE.ShaderMaterial({
-    side,
-    uniforms: { ...POP, lit: { value: color(lit) }, shade: { value: color(shade) }, bounce: { value: color(bounce) }, gloss: { value: gloss }, L: { value: LIGHT } },
-    vertexShader: `varying vec3 vN, vV, vP;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vV = cameraPosition - w.xyz;
-        vN = transpose(inverse(mat3(modelMatrix))) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${POP_GLSL} uniform vec3 lit, shade, bounce, L; uniform float gloss; varying vec3 vN, vV, vP;
-      void main() {
-        vec3 v = normalize(vV), n = ${faceted ? "normalize(cross(dFdx(vP), dFdy(vP)))" : "normalize(vN) * (gl_FrontFacing ? 1. : -1.)"};
-        float d = dot(n, L); vec3 c = mix(shade, lit, smoothstep(-.55, .55, d));
-        c = mix(c, bounce, .55 * smoothstep(.15, 1., -n.y));
-        if (gloss > 0.) { float s = dot(n, normalize(L + v)); c = mix(c, PAPER, gloss * smoothstep(.955, .985, s)); c = mix(c, PAPER, gloss * .28 * pow(1. - max(dot(n, v), 0.), 3.)); }
-        gl_FragColor = vec4(popMix(c, PAPER), 1.);
-      }`,
-  });
+type Where = [x: number, y: number, z: number];
+const spin = new THREE.Euler();
+/** a place, a turn and a size, as one matrix */
+export function put(at: Where = [0, 0, 0], turn: Where = [0, 0, 0], size: number | Where = 1): THREE.Matrix4 {
+  const s = typeof size === "number" ? [size, size, size] : size;
+  return new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(spin.set(...turn)), new THREE.Vector3(...s));
 }
 
-/** An ink line of a constant width in CSS pixels. The shell is pushed back in
- *  depth only, and thins out where the surface faces us; moving it back for
- *  real makes the line uneven, and not thinning it leaves black slits. */
-export function ink(px: number) {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: { ...POP, px: { value: px } },
-    vertexShader: `uniform float px; uniform vec2 res;
-      void main() { vec4 m = modelViewMatrix * vec4(position, 1.), p = projectionMatrix * m;
-        m.z -= length(modelMatrix[2].xyz) * 6.; vec4 b = projectionMatrix * m; p.z = b.z / b.w * p.w;
-        vec3 n = normalize(normalMatrix * normal); float l = length(n.xy);
-        vec2 d = l > 1e-4 ? n.xy / l * smoothstep(0., .45, l) : vec2(0.);
-        p.xy += d * px * 2. / res * p.w; gl_Position = p; }`,
-    fragmentShader: `${POP_GLSL} void main() { gl_FragColor = vec4(popMix(INK, INK), 1.); }`,
-  });
+/** the least a shape has to have to be put in a pile */
+export interface Solid {
+  position: ArrayLike<number>;
+  normal: ArrayLike<number>;
+  index: ArrayLike<number>;
+}
+/** three's own shapes, as numbers. `flat` gives every triangle its own face,
+ *  for a thing with facets */
+export function solid(g: THREE.BufferGeometry, flat = false): Solid {
+  let from = g;
+  if (flat) {
+    from = g.index ? g.toNonIndexed() : g;
+    from.computeVertexNormals();
+  }
+  const { position, normal } = from.attributes;
+  return { position: position.array, normal: normal.array, index: from.index?.array ?? Uint32Array.from({ length: position.count }, (_, i) => i) };
 }
 
-/** one flat colour, and what it is while it is still a drawing */
-export const solid = (c: Paint, drawn: Paint = c) =>
-  new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: { ...POP, c: { value: color(c) }, drawn: { value: color(drawn) } },
-    vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `${POP_GLSL} uniform vec3 c, drawn; void main() { gl_FragColor = vec4(popMix(c, drawn), 1.); }`,
-  });
+/** Everything that moves as one piece, however many colours it is. */
+export class Pile {
+  private parts: { s: Solid; f: Finish; m: THREE.Matrix4 }[] = [];
 
-/** the thing, with its line behind it. The fill is always the second child. */
-export function inked(geometry: THREE.BufferGeometry, fill: THREE.Material, line: THREE.Material) {
-  return new THREE.Group().add(new THREE.Mesh(geometry, line), new THREE.Mesh(geometry, fill));
+  add(s: Solid | THREE.BufferGeometry, f: Finish, m = new THREE.Matrix4()): this {
+    this.parts.push({ s: s instanceof THREE.BufferGeometry ? solid(s) : s, f, m });
+    return this;
+  }
+  /** the same pile, moved, turned or in a mirror */
+  under(m: THREE.Matrix4): Pile {
+    const p = new Pile();
+    p.parts = this.parts.map((o) => ({ ...o, m: m.clone().multiply(o.m) }));
+    return p;
+  }
+  /** into one geometry */
+  shape(): THREE.BufferGeometry {
+    const points = this.parts.reduce((n, p) => n + p.s.position.length / 3, 0);
+    const corners = this.parts.reduce((n, p) => n + p.s.index.length, 0);
+    const [position, normal, paint] = [0, 0, 0].map(() => new Float32Array(points * 3));
+    const finish = new Uint8Array(points * 4);
+    const index = new Uint32Array(corners);
+    const v = new THREE.Vector3();
+    const turn = new THREE.Matrix3();
+    let [at, into] = [0, 0];
+    for (const { s, f, m } of this.parts) {
+      const n = s.position.length / 3;
+      turn.getNormalMatrix(m);
+      const feel = [f.rough, f.metal, f.coat, f.glow].map((x) => Math.round(x * 255));
+      for (let i = 0; i < n; i++) {
+        v.fromArray(s.position, i * 3).applyMatrix4(m).toArray(position, (at + i) * 3);
+        v.fromArray(s.normal, i * 3).applyMatrix3(turn).normalize().toArray(normal, (at + i) * 3);
+        paint.set(f.paint, (at + i) * 3);
+        finish.set(feel, (at + i) * 4);
+      }
+      /* a mirrored part is inside out until its triangles go round the other way */
+      const back = m.determinant() < 0 ? 1 : 0;
+      for (let i = 0; i < s.index.length; i += 3) {
+        index[into + i] = at + s.index[i];
+        index[into + i + 1] = at + s.index[i + 1 + back];
+        index[into + i + 2] = at + s.index[i + 2 - back];
+      }
+      at += n;
+      into += s.index.length;
+    }
+    return geometry({ position, normal, color: paint, finish, index });
+  }
+  mesh(material = TOY): THREE.Mesh {
+    return stand(new THREE.Mesh(this.shape(), material));
+  }
 }
-
-export function geometry({ position, normal, index }: Form) {
+export function stand<T extends THREE.Mesh>(m: T): T {
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+export function geometry(a: { position: Float32Array; normal: Float32Array; color: Float32Array; finish: Uint8Array; index: Uint32Array; uv?: Float32Array }): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(position, 3));
-  g.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
-  g.setIndex(new THREE.BufferAttribute(index, 1));
+  g.setAttribute("position", new THREE.BufferAttribute(a.position, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(a.normal, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(a.color, 3));
+  g.setAttribute("finish", new THREE.BufferAttribute(a.finish, 4, true));
+  if (a.uv) g.setAttribute("uv", new THREE.BufferAttribute(a.uv, 2));
+  g.setIndex(new THREE.BufferAttribute(a.index, 1));
   return g;
 }
 
-/** flat lettering, for the side of the boat */
-export function flatGlyph(d: string) {
-  const points = (loop: number[]) => Array.from({ length: loop.length / 2 }, (_, i) => new THREE.Vector2(loop[i * 2], -loop[i * 2 + 1]));
-  return new THREE.ShapeGeometry(
-    outlines(d, 8).map(({ outer, holes }) => {
-      const shape = new THREE.Shape(points(outer));
-      shape.holes.push(...holes.map((h) => new THREE.Path(points(h))));
-      return shape;
-    }),
-  );
+/* ── the material ── */
+const swap = (from: string, pairs: [string, string][]) =>
+  pairs.reduce((s, [a, b]) => {
+    if (import.meta.env.DEV && !s.includes(a)) throw new Error(`three has moved: ${a}`);
+    return s.replace(a, b);
+  }, from);
+
+/** Two small savings on top of the finish. A matte surface does not work out a
+ *  lacquer it has not got, and a lamp that is off, or too far away to reach,
+ *  costs nothing: neither needs a second shader. */
+const LIT = swap(THREE.ShaderChunk.lights_physical_pars_fragment, [
+  ["clearcoatSpecularDirect += ccIrradiance", "if ( material.clearcoat > 0.0 ) clearcoatSpecularDirect += ccIrradiance"],
+]);
+const LAMPS = swap(THREE.ShaderChunk.lights_fragment_begin, [["RE_Direct( directLight", "if ( directLight.visible ) RE_Direct( directLight"]]);
+
+/** how much of the lacquer is on: a slow machine takes it off */
+const COAT = { value: 1 };
+export const setCoat = (on: boolean) => void (COAT.value = +on);
+
+const BLANK = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+BLANK.colorSpace = THREE.SRGBColorSpace;
+BLANK.needsUpdate = true;
+
+export function toy(map: THREE.Texture = BLANK): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({ map, vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.18, emissive: 0xffffff });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.lacquer = COAT;
+    shader.vertexShader = swap(shader.vertexShader, [
+      ["#include <common>", "#include <common>\nattribute vec4 finish; varying vec4 vFinish;"],
+      ["#include <uv_vertex>", "#include <uv_vertex>\nvFinish = finish;"],
+    ]);
+    shader.fragmentShader = swap(shader.fragmentShader, [
+      ["#include <common>", "#include <common>\nvarying vec4 vFinish; uniform float lacquer;"],
+      ["#include <roughnessmap_fragment>", "float roughnessFactor = vFinish.x;"],
+      ["#include <metalnessmap_fragment>", "float metalnessFactor = vFinish.y;"],
+      ["#include <emissivemap_fragment>", "totalEmissiveRadiance *= diffuseColor.rgb * vFinish.w;"],
+      /* a smoothed normal at the edge of a round thing can point away from you,
+         and the light on it comes out black: a dirty line round every toy */
+      ["#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nvec3 eye = normalize( vViewPosition ); normal = nonPerturbedNormal = normalize( normal + eye * max( 0.0, 0.06 - dot( normal, eye ) ) );"],
+      ["#include <lights_physical_pars_fragment>", LIT],
+      ["#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat = vFinish.z * lacquer;"],
+      ["#include <lights_fragment_begin>", LAMPS],
+    ]);
+  };
+  m.customProgramCacheKey = () => "toy";
+  return m;
 }
+export const TOY = toy();
+
+/* ── the room they all reflect ── */
+export function roomLight(): THREE.Texture {
+  const { size, levels, floor, top, data } = LIGHT;
+  const bytes = atob(data);
+  const half = Uint16Array.from({ length: 256 }, (_, i) => THREE.DataUtils.toHalfFloat(2 ** (floor + ((top - floor) * i) / 255)));
+  const one = THREE.DataUtils.toHalfFloat(1);
+  const faces = Array.from({ length: 6 }, () => ({ width: size, height: size, mipmaps: [] as { width: number; height: number; data: Uint16Array }[] }));
+  const pixels = (wide: number, at: (x: number, y: number) => number) => {
+    const out = new Uint16Array(wide * wide * 4);
+    for (let y = 0, o = 0; y < wide; y++) for (let x = 0; x < wide; x++, o += 4) out.fill(half[bytes.charCodeAt(at(x, y))], o, o + 3)[o + 3] = one;
+    return { width: wide, height: wide, data: out };
+  };
+  let from = 0;
+  for (let level = 1; level < levels; level++) {
+    const wide = size >> level;
+    for (const face of faces) {
+      const start = from;
+      /* the sharpest copy is not in the file: nothing here is smooth enough to
+         look at it, so the next one down stands in for it */
+      if (level === 1) face.mipmaps.push(pixels(size, (x, y) => start + (y >> 1) * wide + (x >> 1)));
+      face.mipmaps.push(pixels(wide, (x, y) => start + y * wide + x));
+      from += wide * wide;
+    }
+  }
+  const t = new THREE.CompressedCubeTexture(faces as unknown as THREE.CompressedTexture[], THREE.RGBAFormat as unknown as THREE.CompressedPixelFormat, THREE.HalfFloatType);
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  /* already filtered by roughness, which is what this tells three */
+  (t as THREE.Texture & { isPMREMTexture: boolean }).isPMREMTexture = true;
+  return t;
+}
+export { TOKENS };

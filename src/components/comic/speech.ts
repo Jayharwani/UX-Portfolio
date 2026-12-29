@@ -1,33 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Moment } from "../../hero3d/mountHero";
 
-/* What Pinch says on the cover. One bubble at a time, none while he is busy,
-   and a pause after each, or he turns into a pop-up. */
+/* What Pinch says on the cover. One bubble at a time. Something you did gets
+   an answer there and then; something you only pointed at waits its turn. */
 
-export const HELLO = "Hi, I'm Pinch! Please mind the claws.";
-const POPPED = ["Feedback applied.", "final_v7_FINAL.", "Can we see the first one again?"];
-const POKED = "Could this have been an email?";
-const AGAIN = "Nice. Can it pop more?";
-
+const LINES: Record<Moment, string> = {
+  hello: "Hi, I’m Pinch. I guard the buy button.",
+  poke: "Could this have been an email?",
+  night: "Working late? Must be due tomorrow.",
+  day: "Morning. Is it Friday yet?",
+  stop: "Sleep on it.",
+};
 const LASTS = 2600;
-const PAUSE = 3000;
+
+export interface Said {
+  line: string;
+  /** a new one each time, so that saying a thing twice shows it twice */
+  no: number;
+}
 
 export function useSpeech() {
-  const [said, setSaid] = useState<{ line: string; lasts: number } | null>(null);
-  const quiet = useRef(0);
-  const pops = useRef(0);
+  const [said, setSaid] = useState<Said | null>(null);
   const timer = useRef(0);
+  const count = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const say = useCallback((moment: Moment) => {
-    const now = performance.now();
-    if (now < quiet.current) return;
-    /* the lines are a sequence, so one he had no chance to say still comes next */
-    const line = moment === "hello" ? HELLO : moment === "poke" ? POKED : moment === "again" ? AGAIN : POPPED[Math.min(pops.current++, 2)];
-    const lasts = moment === "hello" ? 3800 : LASTS;
-    quiet.current = now + lasts + PAUSE;
-    setSaid({ line, lasts });
-    timer.current = window.setTimeout(() => setSaid(null), lasts);
+    if (moment === "stop" && timer.current) return;
+    window.clearTimeout(timer.current);
+    setSaid({ line: LINES[moment], no: ++count.current });
+    timer.current = window.setTimeout(() => {
+      timer.current = 0;
+      setSaid(null);
+    }, LASTS);
   }, []);
   return { said, say };
 }

@@ -14,6 +14,23 @@ export function wantsIntro(): boolean {
   }
 }
 
+/* Somebody who presses something while it is still loading has skipped the
+   intro just as surely as somebody who does it half way through. */
+const PRESSES = ["click", "keydown", "wheel", "touchmove"] as const;
+let early = false;
+const press = (e: Event) => {
+  if (!(e as KeyboardEvent).metaKey) early = true;
+};
+export function listenEarly() {
+  early = false;
+  for (const type of PRESSES) window.addEventListener(type, press, { capture: true, passive: true });
+}
+/** whether they did. Asked once, when the scene is ready to take over */
+export function pressed(): boolean {
+  for (const type of PRESSES) window.removeEventListener(type, press, { capture: true });
+  return early;
+}
+
 export function introPlayed() {
   try {
     sessionStorage.setItem(SEEN, "1");
@@ -23,7 +40,7 @@ export function introPlayed() {
 }
 
 /** Whether the 3D hero is worth fetching. A browser that says yes here and
- *  then cannot open a fast context still gets the 2D one, a moment later. */
+ *  then cannot open a fast context gets the still picture, a moment later. */
 export function can3D(): boolean {
   const { saveData } = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection ?? {};
   return !saveData && typeof WebGL2RenderingContext !== "undefined" && typeof Worker !== "undefined";

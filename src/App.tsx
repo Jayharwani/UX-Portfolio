@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router";
 import { lazy, Suspense } from "react";
 import { ScrollToTop } from "./components/ScrollToTop";
-import { can3D, wantsIntro } from "./components/comic/visit";
+import { can3D, listenEarly, wantsIntro } from "./components/comic/visit";
 import { fetchHero } from "./hero3d/fetch";
 
 /* Case-study pages split into their own chunks so the homepage loads light */
@@ -12,16 +12,19 @@ const AboutPage = lazy(() => import("./components/AboutPage").then((m) => ({ def
 
 /* The homepage, and with it whatever its hero is going to need. */
 const HomeComic = lazy(() => {
-  if (can3D()) void fetchHero();
+  if (can3D()) {
+    listenEarly();
+    void fetchHero();
+  }
   return import("./components/HomeComic").then((m) => ({ default: m.HomeComic }));
 });
 
 function RouteFallback() {
-  /* the homepage opens on a blank sheet of paper or on a yellow sky, so its
-     loading frame is that and not a black screen with a word on it; the case
-     studies are dark */
+  /* the homepage opens at night, or on any visit after the first in daylight,
+     so its loading frame is that and not a black screen with a word on it; the
+     case studies are dark */
   const { pathname } = useLocation();
-  if (pathname === "/") return <div style={{ minHeight: "100vh", background: can3D() && wantsIntro() ? "#FFFDF7" : "linear-gradient(#FFC93C 0 60%, #2FBCCB 60% 79%, #0F6F8A 82%)" }} />;
+  if (pathname === "/") return <div style={{ minHeight: "100vh", background: can3D() && wantsIntro() ? "#1B2152" : "#FFC93C" }} />;
   return (
     <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#05070C" }}>
       <span

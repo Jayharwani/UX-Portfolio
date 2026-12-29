@@ -1,16 +1,16 @@
-import type { Forms } from "./shapes";
+import type { Made } from "./make.worker";
 
-/* Getting the hero here in time. The code and the balloons are both asked for
+/* Getting the hero here in time. The code and the letters are both asked for
    the moment the homepage is, alongside it rather than after it, and both are
    kept, so coming back from a case study asks for neither again. */
 
-/** a phone gets a coarser mesh and a smaller sea */
+/** a phone gets a coarser mesh, fewer tiles and a smaller shadow */
 export const isLight = () => Math.min(window.screen.width, window.screen.height) < 600;
 
-function blowUp(light: boolean): Promise<Forms> {
+function make(light: boolean): Promise<Made> {
   return new Promise((done, fail) => {
-    const worker = new Worker(new URL("./puff.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (e: MessageEvent<Forms>) => {
+    const worker = new Worker(new URL("./make.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (e: MessageEvent<Made>) => {
       worker.terminate();
       done(e.data);
     };
@@ -22,7 +22,7 @@ function blowUp(light: boolean): Promise<Forms> {
   });
 }
 
-const get = () => Promise.all([import("./mountHero"), blowUp(isLight())]);
+const get = () => Promise.all([import("./mountHero"), make(isLight())]);
 let got: ReturnType<typeof get> | undefined;
 
 export function fetchHero() {

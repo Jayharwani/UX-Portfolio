@@ -27,7 +27,7 @@ export function Page({ issue, children }: { issue: Issue; children: ReactNode })
               <span className="cx-sr">Project </span>
               {Number(issue.no)}
             </p>
-            <h2 className="cx-letters cx-h2">
+            <h2 className="cx-letters cx-h2" tabIndex={-1}>
               <Letters text={issue.title} />
             </h2>
           </div>
