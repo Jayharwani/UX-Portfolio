@@ -31,6 +31,37 @@ html:has(.cx) { scroll-behavior: auto; }
 }
 .cx-water { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
+.cx-surface { position: absolute; inset: 0 0 auto; height: 100%; pointer-events: none; }
+/* ── in 3D ─────────────────────────────────────────────────────────────── */
+/* What is there until the canvas is, in the colours and very nearly the place
+   the canvas will have them. The dots are the ones board() draws in kit.ts. */
+.cx-stage[data-hero="3d"] { background: linear-gradient(var(--sun) 0 60%, var(--sea) 60% 79%, var(--sea-deep) 82%); }
+.cx-stage[data-hero="3d"][data-flat] {
+  background: radial-gradient(circle, color-mix(in srgb, var(--paper) 70%, var(--ink-soft)) 0.9px, var(--paper) 1.7px) 0 100% / 26px 26px;
+}
+.cx-world { position: absolute; inset: 0; visibility: hidden; }
+.cx-world canvas { display: block; width: 100%; height: 100%; }
+.cx-world[data-up] { visibility: visible; }
+.cx-world[data-up][data-fade] { animation: cx-fade 0.2s both; }
+@keyframes cx-fade { from { opacity: 0; } }
+.cx-stage[data-hero="3d"] .cx-boat { transform-origin: 0 0; pointer-events: none; }
+.cx-stage[data-hero="3d"] .cx-poke { pointer-events: auto; }
+.cx-bubbles { position: absolute; z-index: 1; inset: 0; opacity: 0; pointer-events: none; }
+.cx-bubbles i {
+  position: absolute;
+  top: 0;
+  aspect-ratio: 1;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  opacity: 0.45;
+  animation: cx-rise linear infinite, cx-sway ease-in-out infinite alternate;
+}
+.cx-stage[data-covered] .cx-bubbles { visibility: hidden; }
+@keyframes cx-rise { from { translate: 0 106svh; } to { translate: 0 -60px; } }
+@keyframes cx-sway { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
+
+/* ── and drawn ─────────────────────────────────────────────────────────── */
+.cx-stage[data-hero="2d"] { animation: cx-fade 0.2s both; }
 .cx-title {
   position: absolute;
   z-index: 1;
@@ -42,6 +73,7 @@ html:has(.cx) { scroll-behavior: auto; }
 }
 .cx-word { display: inline-block; white-space: nowrap; }
 .cx-word + .cx-word { margin-left: 0.2em; }
+.cx-title .cx-word:last-child { color: var(--red); }
 .cx-l, .cx-li { display: inline-block; }
 .cx-li { transform-origin: 50% 80%; will-change: transform; }
 
@@ -49,17 +81,13 @@ html:has(.cx) { scroll-behavior: auto; }
 .cx-boat { position: absolute; z-index: 2; left: 0; top: 0; width: var(--boat); aspect-ratio: 3 / 2; transform-origin: 50% 74%; will-change: transform; }
 /* cut off behind the hull, or a steep wave shows what is under the boat */
 .cx-crew { position: absolute; left: 16.667%; top: 0; width: 66.667%; clip-path: inset(-300px -300px 8%); }
-.cx-hull, .cx-sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.cx-sheet { visibility: hidden; }
-.cx-edge-line, .cx-crease, .cx-paper { stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+.cx-hull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cx-edge-line, .cx-crease { stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
 .cx-edge-line { fill: none; }
 .cx-base { fill: var(--paper); }
 .cx-fold-shade { fill: color-mix(in oklab, var(--paper) 84%, var(--ink-soft)); }
 .cx-crease { fill: none; stroke-width: 5; }
 .cx-hull-says { font: 400 43px/1 var(--show); fill: var(--ink); stroke: none; }
-.cx-paper { fill: var(--paper); }
-.cx-flap { fill: color-mix(in oklab, var(--paper) 93%, var(--ink-soft)); }
-.cx-wire path { fill: none; stroke: var(--ink); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
 .cx-poke { position: absolute; left: 14%; top: -2%; width: 72%; height: 66%; padding: 0; border: 0; border-radius: 40%; background: none; cursor: pointer; }
 .cx .cx-poke:focus-visible { border-radius: 40%; }
 
@@ -71,10 +99,9 @@ html:has(.cx) { scroll-behavior: auto; }
   max-width: 270px;
   pointer-events: none;
   transform-origin: 0 100%;
-  animation: cx-speak 3.8s 0.15s both;
+  animation: cx-speak 2.6s both;
 }
 .cx-hello-bubble::after { left: 26px; transform: skewX(34deg) rotate(45deg); }
-.cx-stage[data-intro] .cx-hello-bubble { animation: none; visibility: hidden; }
 @keyframes cx-speak {
   0% { transform: scale(0.5) rotate(-8deg); opacity: 0; animation-timing-function: var(--pop); }
   9%, 93% { transform: none; opacity: 1; }
@@ -93,8 +120,10 @@ html:has(.cx) { scroll-behavior: auto; }
   color: var(--paper);
   pointer-events: none;
 }
+.cx-stage[data-flat] .cx-deck { color: var(--ink); }
 .cx-deck > * { pointer-events: auto; }
-.cx-deck > p { max-width: 12em; font-size: clamp(19px, 1.75vw, 27px); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.cx-deck > p { font-size: clamp(19px, 1.75vw, 27px); font-weight: 700; line-height: 1.2; }
+.cx-deck > p > span { display: block; }
 .cx-deck .cx-film-say { left: auto; right: calc(100% + 12px); transform: translate(10px, -50%) scale(0.9); transform-origin: 100% 50%; }
 .cx-deck .cx-film-btn:is(:hover, :focus-visible) ~ .cx-film-say { transform: translateY(-50%); }
 .cx-below {
@@ -104,7 +133,7 @@ html:has(.cx) { scroll-behavior: auto; }
   display: grid;
   place-content: center;
   justify-items: center;
-  font-size: min(9.4vw, 17svh);
+  font-size: min(8vw, 16svh);
   opacity: 0;
   pointer-events: none;
 }
@@ -121,8 +150,9 @@ html:has(.cx) { scroll-behavior: auto; }
    it. Without it the page is a column of sections, one under another. */
 @media (prefers-reduced-motion: no-preference) {
   .cx-stage { position: sticky; top: 0; }
-  /* the sea needs this much scroll to come in and be read */
-  .cx-hero { height: calc(max(100svh, 560px) + 172vh); }
+  /* one screen to go under, a little to read what is written there, and one
+     for the first page to come up over it */
+  .cx-hero { height: calc(max(100svh, 560px) + 215vh); }
   .cx-turn { position: relative; z-index: 1; margin-top: -100vh; }
   /* a page taller than the screen sticks by its foot, so that all of it has
      been read before the next one covers it; --tall is measured */
@@ -141,18 +171,18 @@ html:has(.cx) { scroll-behavior: auto; }
 @media (max-width: 900px) and (min-height: 481px), (max-aspect-ratio: 1 / 1) {
   .cx-stage { --sea-h: 27%; --boat: min(90vw, 50svh); --disc: min(120vw, 64svh); }
   .cx-title { inset: clamp(84px, 13svh, 170px) 0 auto; font-size: min(20vw, 15svh); line-height: 0.94; white-space: normal; }
-  .cx-title .cx-word { display: block; width: fit-content; margin: 0 auto; }
+  .cx-title .cx-word:last-child { display: block; width: fit-content; margin: 0 auto; }
   .cx-hello-bubble { left: auto; right: 0; bottom: 92%; max-width: 230px; transform-origin: 60% 100%; }
   .cx-hello-bubble::after { left: 46%; }
-  .cx-below { font-size: 11.2vw; }
-  .cx-deck > p { font-size: 20px; }
+  .cx-deck > p { font-size: clamp(16px, 4.6vw, 24px); }
+  .cx-deck > p span { display: block; }
 }
 @media (hover: none) and (max-width: 900px) { .cx-deck .cx-film-say { display: none; } }
 
 /* a phone on its side */
 @media (max-height: 480px) and (min-aspect-ratio: 1 / 1) {
   .cx-stage { --sea-h: 27%; --boat: min(43vw, 74svh); height: max(100svh, 330px); }
-  .cx-hero { height: calc(max(100svh, 330px) + 172vh); }
+  .cx-hero { height: calc(max(100svh, 330px) + 215vh); }
   .cx-title { inset: 58px 0 auto; font-size: min(11.5vw, 27svh); }
   .cx-hello-bubble { left: 88%; bottom: 58%; }
   .cx-deck { bottom: 12px; }

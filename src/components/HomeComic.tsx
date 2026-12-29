@@ -36,7 +36,7 @@ const BUMPER = issue("bumper");
 
 export function HomeComic() {
   useEffect(() => {
-    document.title = "Jay Harwani, product designer who writes the front end";
+    document.title = "Jay Harwani, product designer who codes";
   }, []);
 
   const root = useRef<HTMLDivElement>(null);

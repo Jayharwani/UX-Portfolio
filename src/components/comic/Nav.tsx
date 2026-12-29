@@ -16,7 +16,7 @@ export function Nav() {
       setBare(y < 60);
       /* a few pixels of grace, or a thumb resting on the glass flickers it */
       if (Math.abs(y - last) < 8) return;
-      setAway(y > last && y > 120);
+      setAway(y > last && y > Math.min(120, window.innerHeight * 0.15));
       last = y;
     };
     window.addEventListener("scroll", on, { passive: true });

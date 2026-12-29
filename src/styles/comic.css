@@ -177,7 +177,6 @@
 .cx-nav[data-bare] nav .cx-btn:last-child { margin-left: 0; margin-right: -24px; }
 .cx-nav .cx-btn { transition: transform 0.14s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s, border-color 0.2s; }
 @media (hover: hover) { .cx-nav[data-bare] .cx-btn:hover { background: var(--paper); border-color: var(--ink); transform: rotate(-3deg) scale(1.06); box-shadow: none; } }
-.cx:has(.cx-stage[data-intro]) .cx-nav > * { translate: 0 -100px; }
 
 /* ══ the drawing kit ════════════════════════════════════════════════════ */
 .ob { stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }

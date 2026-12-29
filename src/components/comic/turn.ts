@@ -34,6 +34,7 @@ export function turnPages(root: HTMLElement): () => void {
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
 
+  const stage = root.querySelector<HTMLElement>(".cx-stage")!;
   const turns = [...root.querySelectorAll<HTMLElement>(".cx-turn")];
   const cards = turns.map((t) => t.querySelector<HTMLElement>(".cx-card")!);
   /* where each page starts, measured when that can change and never while
@@ -51,7 +52,10 @@ export function turnPages(root: HTMLElement): () => void {
   const mm = gsap.matchMedia(root);
   mm.add({ row: "(min-width: 901px)", column: "(max-width: 900px)" }, (ctx) => {
     const { row } = ctx.conditions as { row: boolean };
-    gsap.fromTo(root.querySelector(".cx-below"), { opacity: 0, scale: 0.7, y: 90 }, { opacity: 1, scale: 1, y: 0, ease: "back.out(1.6)", scrollTrigger: { trigger: root, start: () => innerHeight * 0.44, end: () => innerHeight * 0.78, scrub: 0.4 } });
+    /* the camera is under by one stage's worth of scroll, and this comes in on the way */
+    const under = (p: number) => () => stage.offsetHeight * p;
+    gsap.fromTo(root.querySelector(".cx-below"), { opacity: 0, scale: 0.7, y: 90 }, { opacity: 1, scale: 1, y: 0, ease: "back.out(1.6)", scrollTrigger: { trigger: root, start: under(0.55), end: under(0.88), scrub: 0.4 } });
+    ScrollTrigger.create({ trigger: turns[0], start: "top top", onEnter: () => stage.setAttribute("data-covered", ""), onLeaveBack: () => stage.removeAttribute("data-covered") });
     turns.forEach((turn, i) => {
       const key = turn.dataset.key ?? "";
       if (key !== "hello") arrive(turn, row);

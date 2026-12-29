@@ -37,9 +37,6 @@ export function afloat({ stage, canvas, boat, letters = [], rise }: Parts) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sea = createSea(canvas);
   const set: Letter[] = letters.map((el) => ({ el, box: el.parentElement!, x: 0, foot: 0, tall: 0, y: 0, v: 0, r: 0 }));
-  /** tide: 0 with no sea at all, 1 with it in. held: the boat is in the air
-   *  and somebody else is saying where */
-  const state = { tide: 1, held: false, heldY: 0, heldR: 0 };
   let w = 0;
   let h = 0;
   let wide = 0;
@@ -49,7 +46,7 @@ export function afloat({ stage, canvas, boat, letters = [], rise }: Parts) {
 
   const level = () => {
     const up = rise ? ease(clamp(rise(), 0, 1)) : 0;
-    return rest + (-110 - rest) * up + (1 - state.tide) * (h - rest + 90);
+    return rest + (-110 - rest) * up;
   };
 
   const place = () => {
@@ -70,7 +67,7 @@ export function afloat({ stage, canvas, boat, letters = [], rise }: Parts) {
       l.foot = line.offsetTop + l.box.offsetTop + l.tall * 0.84;
     }
     b.x = w / 2 + b.aim;
-    if (!b.air && !state.held) b.y = sea.surface(b.x);
+    if (!b.air) b.y = sea.surface(b.x);
     if (still) sea.draw();
     place();
   };
@@ -119,11 +116,7 @@ export function afloat({ stage, canvas, boat, letters = [], rise }: Parts) {
     const rush = clamp(Math.abs(sea.level - was), 0, 40);
     if (rush > 0.6) sea.push(((time * 0.71) % 1) * w, rush * clamp(w / 240, 2.2, 6), 90);
     sea.step(dt);
-    if (state.held) {
-      b.y = state.heldY;
-      b.r = state.heldR;
-      b.vy = 0;
-    } else float(dt);
+    float(dt);
     place();
     spell(dt, time);
     sea.draw();
@@ -171,12 +164,9 @@ export function afloat({ stage, canvas, boat, letters = [], rise }: Parts) {
   }
 
   return {
-    state,
-    middle: () => h / 2 + wide * (DRAUGHT - 0.333),
     /** throws the boat upwards; it comes down on its own and splashes */
     toss(power: number) {
       if (still || b.air) return;
-      state.held = false;
       b.air = true;
       b.vy = -power;
     },
