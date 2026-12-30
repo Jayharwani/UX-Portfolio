@@ -94,5 +94,3 @@ export function pencil(h: number, q: Fine) {
     .add(puck(0.17, 0.26, 0.07, q(32)), clay(T.coral), put([0, h + 0.7, 0]))
     .mesh();
 }
-/** what J and A stand on when the page is held upright */
-export const shelf = () => new Pile().add(roundBox(8.7, 0.24, 2.3, 0.1), clay(T.paper)).mesh();

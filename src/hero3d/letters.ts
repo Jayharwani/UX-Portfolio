@@ -66,6 +66,20 @@ export const LETTERS: Record<Key, Letter> = {
   },
 };
 
+/** Upright, his name is still on one line, and the letters are as wide as ever
+ *  and this much taller: a poster's, with strokes no fatter than before. What
+ *  moves is where a stroke ends, by this share of it. */
+export const GROW = 5;
+const MOVES: Record<Key, (y: number) => number> = {
+  J: (y) => +(y > 3),
+  A: (y) => (y > 3 ? 1 : y > 1.2 ? 0.3 : 0),
+  Y: (y) => (y > 3 ? 1 : y > 1.5 ? 0.7 : 0),
+};
+const POSTER = Object.fromEntries(
+  KEYS.map((k) => [k, { ...LETTERS[k], tall: LETTERS[k].tall + GROW, strokes: LETTERS[k].strokes.map((s) => s.map(([x, y]): Dot => [x, y + GROW * MOVES[k](y)])) }]),
+) as Record<Key, Letter>;
+export const lettersFor = (tall: boolean) => (tall ? POSTER : LETTERS);
+
 /** how far outside the strokes the middle of the shell runs, and half its thickness */
 const MIDDLE = 0.265;
 const HALF = 0.11;
@@ -124,8 +138,8 @@ function crossSection(paint: string, fine: boolean): { shell: Step[]; lining: St
 }
 
 /** `light` is the coarser one a phone gets */
-export function buildRoom(key: Key, light: boolean): Room {
-  const letter = LETTERS[key];
+export function buildRoom(key: Key, light: boolean, tall: boolean): Room {
+  const letter = lettersFor(tall)[key];
   const field = traceField(letter, MIDDLE, light ? 0.05 : 0.04);
   const at: number[] = [];
   const facing: number[] = [];

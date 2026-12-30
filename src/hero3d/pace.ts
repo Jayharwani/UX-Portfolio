@@ -7,7 +7,6 @@ const STEPS = 4;
 export function keepPace(simpler: (level: number) => void) {
   let [time, frames, level, done] = [0, 0, 0, false];
   return {
-    level: () => level,
     frame(ms: number) {
       if (done) return;
       time += ms;

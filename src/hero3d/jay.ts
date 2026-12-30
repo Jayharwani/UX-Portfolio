@@ -3,7 +3,7 @@ import { laptop, makeBoy } from "./boy";
 import { TIME, clamp01, knock, lerp, smooth, span, type Now } from "./motion";
 import { PALM, face, hangOn, sit, type Feeling } from "./pose";
 import { pencil, type Fine } from "./props";
-import { GRIP, HELD, MIDDLE, SEAT, SIZE, SMALL, makeRide, type Words } from "./ride";
+import { GRIP, HELD, MIDDLE, SMALL, makeRide, seatFor, type Words } from "./ride";
 import { makeSparks } from "./sparks";
 
 /* --------------------------------------------------------------------------
@@ -44,6 +44,8 @@ export function makeJay(tall: boolean, q: Fine) {
   const boy = makeBoy(q);
   const { root, body } = boy;
   const ride = makeRide(tall);
+  const { seat, size: big } = seatFor(tall);
+  const small = SMALL * big;
   const sparks = makeSparks(q);
   const post = pencil(3.1, q);
   const group = new THREE.Group().add(root, post, sparks.group);
@@ -86,7 +88,7 @@ export function makeJay(tall: boolean, q: Fine) {
     /* ── him ── */
     if (sat < 0) ride.jay(c, hi, root);
     else {
-      root.position.copy(SEAT);
+      root.position.copy(seat);
       root.rotation.z = 0;
     }
     lag.by += (-(lag.at - min(0.35, max(-0.35, (-(root.position.x - lag.was) / max(dt, 0.004)) * 0.03))) * 190 - lag.by * 13) * dt;
@@ -100,7 +102,7 @@ export function makeJay(tall: boolean, q: Fine) {
     /* long on the way down, and flat where he lands */
     const flat = 1 - thud * 0.2 - max(0, 0.2 - abs(bump - 0.36)) * 0.4 + (sat < 0 ? 0.13 * sin(PI * span(c, TIME.seat - 0.3, TIME.seat)) ** 2 : 0);
     root.position.y += hop;
-    root.scale.set(SIZE * (1 + (1 - flat) * 0.55), SIZE * flat, SIZE * (1 + (1 - flat) * 0.55));
+    root.scale.set(big * (1 + (1 - flat) * 0.55), big * flat, big * (1 + (1 - flat) * 0.55));
     body.scale.y = 1 + sin(t * 2.1) * 0.012 * calm;
 
     /* ── the pencil ── */
@@ -117,7 +119,7 @@ export function makeJay(tall: boolean, q: Fine) {
        or a little less when the edge of a phone is right there */
     const spinning = film ? 1 - smooth(span(c, TIME.still - 0.5, TIME.still + 0.1)) : max(sin(PI * up), sin(PI * round));
     palm.set(PALM.x - spinning * (tall ? 0.05 : 0.14), PALM.y + sin(t * 1.6) * 0.025 * calm - dip - spinning * 0.06, PALM.z);
-    let [lean, size] = [HELD, SMALL];
+    let [lean, size] = [HELD, small];
     if (c < TIME.vault) {
       lean = ride.flight(c, hi, tip);
       size = 1;
@@ -125,7 +127,7 @@ export function makeJay(tall: boolean, q: Fine) {
     } else {
       if (film) {
         lean = ride.turn(c);
-        size = lerp(1, SMALL, smooth(span(c, TIME.vault + 0.02, TIME.grab - 0.06)));
+        size = lerp(1, small, smooth(span(c, TIME.vault + 0.02, TIME.grab - 0.06)));
       }
       lean -= PI * 2 * (round + 2 * smooth(up));
       outside(hand.copy(palm)).add(tip.set(0, 0.13, 0.2));
@@ -167,7 +169,7 @@ export function makeJay(tall: boolean, q: Fine) {
     lap.group.scale.setScalar(max(0.001, 0.95 * smooth(span(sat, 0.55, 0.8))));
 
     const [head, tail] = [span(c, TIME.vault, TIME.grab), span(c, TIME.vault + 0.2, TIME.grab + 0.16)];
-    sparks.streak((u, out) => void (air(lerp(tail, head, u), out, give).z -= 0.12), film ? 0.13 * lerp(1, SMALL, head) * clamp01((head - tail) * 8) : 0);
+    sparks.streak((u, out) => void (air(lerp(tail, head, u), out, give).z -= 0.12), film ? 0.13 * lerp(1, small, head) * clamp01((head - tail) * 8) : 0);
     sparks.burst(film ? c - TIME.grab : thrown - THROW.back, hand);
     sparks.shine(film ? span(sat, 0.46, 0.86) : 0);
   }

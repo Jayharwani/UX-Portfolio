@@ -37,6 +37,9 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
   const hello = useRef<HTMLParagraphElement>(null);
   const spots = useRef(new Map<Spot, HTMLElement>());
   const [up, setUp] = useState(false);
+  /** how many times the screen has been turned round: each is another scene, and
+   *  only the first of them has an intro */
+  const [turns, setTurns] = useState(0);
   const { said, say } = useSpeech();
 
   useEffect(() => {
@@ -71,12 +74,16 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
         made,
         light: isLight(),
         by,
-        intro: () => intro && !pressed(),
+        intro: () => intro && !turns && !pressed(),
         onFilm: (flying) => onAct(flying ? "film" : "ready"),
         onNight,
         onGo,
         onMoment: say,
         onPhoto: (key, photo) => toys.push(dropIn(key, photo)),
+        onTurn: () => {
+          setUp(false);
+          setTurns(turns + 1);
+        },
         onLost: fail,
       });
       if (over) return mounted.dispose();
@@ -93,7 +100,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
       window.clearTimeout(never);
       tidy();
     };
-  }, [surface, stage, intro, onAct, onNight, onGo, onFail, say]);
+  }, [surface, stage, intro, onAct, onNight, onGo, onFail, say, turns]);
 
   const names = { jay: "Get Jay to throw the pencil", pinch: "Poke Pinch the crab", switch: night ? "Turn the lights on" : "Turn the lights off" };
   return (

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { TOKENS as T, color, roomLight } from "./kit";
-import { KEYS, LETTERS, type Key } from "./letters";
+import { GROW, KEYS, LETTERS, type Key } from "./letters";
 import type { Places } from "./lens";
 import { lerp } from "./motion";
 import { mix } from "./paint";
@@ -17,8 +17,7 @@ import { edgeOf, glowing, patch } from "./stage";
  *  they light the white fronts instead, and the glow is gone */
 const LAMP: Record<Key, [number, number, number]> = { J: [2.4, 3.3, 0.95], A: [2.1, 3.7, 1.25], Y: [1.75, 3, 1.3] };
 
-export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>, walls: Record<Key, THREE.MeshPhysicalMaterial>, at: Places, map: number) {
-  const tall = at.J[1] > 0;
+export function makeLamps(scene: THREE.Scene, tall: boolean, letters: Record<Key, THREE.Group>, walls: Record<Key, THREE.MeshPhysicalMaterial>, at: Places, map: number) {
   scene.environment = roomLight();
 
   const sun = new THREE.DirectionalLight("#fff3da", 0);
@@ -45,10 +44,11 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
        made again for it, which is half a second in the middle of the intro */
     scene.add(lamps[k]);
     spill[k] = new THREE.MeshBasicMaterial({ map: pool, color: color(paint), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    /* as far as the edge of the stage, and nothing on the shelf */
-    if (!at[k][1]) patch(scene, spill[k], [at[k][0] + wide / 2, 0.012, edgeOf(tall) - 1.6], wide + 2.6, 3.2, 2);
+    /* as far as the edge of the stage */
+    patch(scene, spill[k], [at[k] + wide / 2, 0.012, edgeOf(tall) - 1.6], wide + 2.6, 3.2, 2);
   }
 
+  const rise = tall ? GROW / 2 : 0;
   let saving = false;
   /** `power` is how brightly each letter is lit, and `aim` is what the camera
    *  is looking at: the sun goes with it, all the way down */
@@ -62,7 +62,7 @@ export function makeLamps(scene: THREE.Scene, letters: Record<Key, THREE.Group>,
     moon.intensity = 1.5 * night;
     for (const k of KEYS) {
       const { position, quaternion, scale } = letters[k];
-      lamps[k].position.set(...LAMP[k]).multiply(scale).applyQuaternion(quaternion).add(position);
+      lamps[k].position.set(...LAMP[k]).setY(LAMP[k][1] + rise).multiply(scale).applyQuaternion(quaternion).add(position);
       lamps[k].intensity = saving && !night ? 0 : lerp(3.2, 26, night) * power[k];
       spill[k].opacity = 0.5 * night * power[k];
       walls[k].emissiveIntensity = lerp(0.25, 1, night) * power[k];

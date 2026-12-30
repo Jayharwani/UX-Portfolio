@@ -8,13 +8,13 @@ import { makeJay } from "./jay";
 import { setCoat } from "./kit";
 import { makeLamps } from "./lamps";
 import { makeLens, middleOf, placesFor } from "./lens";
-import { DEPTH, KEYS, type Key } from "./letters";
+import { DEPTH, KEYS, lettersFor, type Key } from "./letters";
 import type { Made } from "./make.worker";
-import { TIME, clamp01, lerp, near, spring, type Now, type Pick } from "./motion";
+import { TIME, clamp01, lerp, near, type Now, type Pick } from "./motion";
 import { makeName } from "./name";
 import { takePhoto, type Photo } from "./photo";
-import { shelf, type Fine } from "./props";
-import { NEAR, SEAT, SIZE, written } from "./ride";
+import type { Fine } from "./props";
+import { NEAR, seatFor, written } from "./ride";
 import { makeStage } from "./stage";
 import { TOYS, type ToyOf } from "./toys";
 
@@ -54,7 +54,7 @@ export function createRenderer(canvas: HTMLCanvasElement) {
 export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; room: Room; light: boolean; still: boolean }) {
   let { width, height } = size;
   const { light, still } = size;
-  const tall = width < height;
+  const { tall } = made;
   const at = placesFor(tall);
   const q: Fine = (n) => (light ? Math.max(6, Math.round(n * 0.62)) : n);
 
@@ -71,7 +71,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
 
   const name = makeName(made, tall, at, stage, scene, q);
   const { letters } = name;
-  const lamps = makeLamps(scene, letters, name.walls, at, light ? 1024 : 2048);
+  const lamps = makeLamps(scene, tall, letters, name.walls, at, light ? 1024 : 2048);
   const sentence = makeSentence(made.words, tall);
   const ball = makeBall(tall, at, stage, lens, sentence.resting, q);
   const guard = makeGuard(made.forms, tall, q);
@@ -79,11 +79,6 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const jay = makeJay(tall, q);
   letters.J.add(jay.group);
   scene.add(...KEYS.map((k) => letters[k]), ...sentence.groups, ball.group, ball.foot, guard.group, dust.group);
-  const plank = tall ? shelf() : null;
-  if (plank) {
-    plank.position.y = at.J[1] - 0.12;
-    scene.add(plank);
-  }
 
   const now: Now = { t: 0, dt: 0, intro: true, clock: 0, night: 0, wantNight: false, wrote: 0, wide: 0, pick: null, look: { x: 0, y: 0 }, dive: 0, trip: 0, still };
   /** straight to the finished picture */
@@ -94,7 +89,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   /** the words stand on top of the J, wherever that has got to, and clear of his
    *  hair */
   const greeting = new THREE.Vector3();
-  const above = new THREE.Vector3(1.05, 5.2, DEPTH / 2);
+  const above = new THREE.Vector3(tall ? 0.8 : 1.05, lettersFor(tall).J.tall + 0.2, DEPTH / 2);
   /** and the same words from where the pencil is, which is in front of them: it
    *  is aimed along the line of sight, or its tip would be beside the ink */
   const hi = { x: 0, y: 0, wide: 0 };
@@ -129,10 +124,9 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     guard.step(now, ball.is);
     sentence.step(now, ball.land);
     dust.step(now, ball.is);
-    if (plank) plank.scale.x = now.intro ? Math.max(0.001, spring(now.clock - TIME.J + 0.25, 1.3)) : 1;
     greeting.copy(letters.J.position).add(above);
     /* and they go down with it when he lands on it */
-    if (!now.intro || now.clock > TIME.seat) greeting.y += 5 * (letters.J.scale.y - 1);
+    if (!now.intro || now.clock > TIME.seat) greeting.y += lettersFor(tall).J.tall * (letters.J.scale.y - 1);
     now.wrote = now.intro ? written(now.clock) : 1;
     aim();
     const { press, act } = name.since("J");
@@ -161,7 +155,10 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     ray.copy(from).applyMatrix4(inverse.copy(o.matrixWorld).invert());
     return ray.intersectBox(box, spot) ? spot.applyMatrix4(o.matrixWorld).distanceTo(from.origin) : Infinity;
   };
-  const lever = new THREE.Box3(new THREE.Vector3(-0.46, -0.82, -0.3), new THREE.Vector3(0.46, 0.82, 0.6));
+  /** on a phone the switch is thinner than a finger, so all of the J beside it
+   *  counts */
+  const finger = tall ? 1.8 : 1;
+  const lever = new THREE.Box3(new THREE.Vector3(-0.46 * finger, -0.82, -0.3), new THREE.Vector3(0.46 * finger, 0.82, 0.6));
   const round = new THREE.Sphere(new THREE.Vector3(), BALL);
   let model: THREE.Group | null = null;
 
@@ -177,7 +174,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
      *  not from this frame, or the greeting would change size with the mouse */
     air() {
       lens.settle();
-      const [, y] = toScreen(at.J[0] + above.x, at.J[1] + above.y);
+      const [, y] = toScreen(at.J + above.x, above.y);
       lens.step(now);
       return y;
     },
@@ -227,11 +224,13 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     },
     /** a box round something, for the button that stands in for it */
     outline(what: Spot) {
-      const [x, y] = what === "pinch" ? [ball.home, 0] : at.J;
+      const x = what === "pinch" ? ball.home : at.J;
       const { min, max } = jay.box;
-      const [l, b, r, t] = what === "switch" ? [2.1, 2.1, 3.1, 3.9] : what === "jay" ? [SEAT.x + min.x * SIZE, SEAT.y + min.y * SIZE, SEAT.x + max.x * SIZE, SEAT.y + max.y * SIZE] : [-1.05, 1.95, 1.05, 4.05];
-      const [x0, y0] = toScreen(x + l, y + t);
-      const [x1, y1] = toScreen(x + r, y + b);
+      const { seat, size } = seatFor(tall);
+      const { y } = name.lever.position;
+      const [l, b, r, t] = what === "switch" ? [2.6 - 0.5 * finger, y - 0.9, 2.6 + 0.5 * finger, y + 0.9] : what === "jay" ? [seat.x + min.x * size, seat.y + min.y * size, seat.x + max.x * size, seat.y + max.y * size] : [-1.05, 1.95, 1.05, 4.05];
+      const [x0, y0] = toScreen(x + l, t);
+      const [x1, y1] = toScreen(x + r, b);
       return { x: x0, y: y0, wide: x1 - x0, high: y1 - y0 };
     },
     poke: guard.poke,

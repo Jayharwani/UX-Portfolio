@@ -1,4 +1,4 @@
-import { roomOn } from "../components/comic/frame";
+import { frame, roomOn, upright } from "../components/comic/frame";
 import { gsap } from "gsap";
 import type { WebGLRenderer } from "three";
 import type { Made } from "./make.worker";
@@ -50,19 +50,24 @@ interface Options {
   onMoment(m: Moment): void;
   /** each of the chapters' toys, once, soon after the intro */
   onPhoto(k: ToyOf, photo: Photo): void;
+  /** the screen has been turned round, and this is the other one's scene */
+  onTurn(): void;
   onLost(): void;
 }
 
 const CAP = 1.75;
 /** how many screens of scroll the way down takes */
 const SCREENS = 1.6;
-/** the words are off the stage before the ball is */
+/** The words are off the stage before the ball is. Upright they are all there
+ *  until this far down, and then they go by themselves: a thumb nudges a page all
+ *  the time, and half faded words only look broken. */
 const FADED = 0.07;
+const NUDGE = 0.053;
 /** a letter that was tapped lets go by itself, after this long */
 const TAPPED = 2.6;
 const SKIPS = ["click", "keydown", "wheel", "touchmove"] as const;
 
-export async function mountHero({ host, stage, surface, hello, spots, signs, far, made, light, by, intro, onFilm, onNight, onGo, onMoment, onPhoto, onLost }: Options) {
+export async function mountHero({ host, stage, surface, hello, spots, signs, far, made, light, by, intro, onFilm, onNight, onGo, onMoment, onPhoto, onTurn, onLost }: Options) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -129,6 +134,9 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   /** taken with the camera at rest: on the way in they are other sizes */
   const measure = () => {
     stage.style.setProperty("--air", `${Math.round(hero.air())}px`);
+    const { unit, lift } = frame(wide, high, room);
+    stage.style.setProperty("--unit", `${unit.toFixed(2)}px`);
+    stage.style.setProperty("--lift", `${(unit * lift).toFixed(2)}px`);
     hero.now.wide = hello.offsetWidth;
     halves = signs.map((el) => el.offsetWidth / 2 + 20);
     for (const [what, el] of spots) {
@@ -143,7 +151,8 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     if (film !== flying) onFilm((flying = film));
     const night = now.night > 0.42 && now.dive < 0.1;
     if (night !== dark) onNight((dark = night));
-    const faded = span(now.dive, 0, FADED);
+    const goal = +(now.dive > NUDGE);
+    const faded = !hero.tall ? span(now.dive, 0, FADED) : Math.abs(goal - gone) < 0.02 ? goal : near(Math.max(0, gone), goal, 16, now.dt);
     if (faded !== gone) {
       stage.style.setProperty("--gone", (gone = faded).toFixed(4));
       stage.toggleAttribute("data-gone", gone === 1);
@@ -256,23 +265,15 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     draw(0);
   };
 
-  /** Turning a phone round is a different picture. Any other change of size
-   *  is the same one from a little further off. */
+  /** Turning a phone round is a different picture, with other letters. Any other
+   *  change of size is the same one from a little further off. */
   const resize = () => {
+    if (upright() !== hero.tall) return onTurn();
     if (canvas.clientWidth === wide && canvas.clientHeight === high) return;
     [wide, high] = [canvas.clientWidth, canvas.clientHeight];
     if (!wide || !high) return;
     room = roomOn(stage);
-    if (wide < high !== hero.tall) {
-      const old = hero;
-      renderer.setSize(wide, high, false);
-      hero = createScene(renderer, made, { width: wide, height: high, room, light, still });
-      hero.now.wantNight = old.now.wantNight;
-      hero.skip();
-      settle();
-      old.dispose();
-      for (let i = 2; i <= pace.level(); i++) hero.ease(i);
-    } else hero.fit(wide, high, room);
+    hero.fit(wide, high, room);
     draw(0);
     measure();
   };
@@ -296,7 +297,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     pointer?.stop();
     for (const type of SKIPS) window.removeEventListener(type, skip, { capture: true });
     document.removeEventListener("visibilitychange", hide);
-    for (const name of ["--gone", "--cover", "--air"]) stage.style.removeProperty(name);
+    for (const name of ["--gone", "--cover", "--air", "--unit", "--lift"]) stage.style.removeProperty(name);
     stage.removeAttribute("data-gone");
     hero.dispose();
     renderer.dispose();

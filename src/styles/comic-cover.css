@@ -214,18 +214,22 @@ html:has(.cx) { scroll-behavior: auto; }
 }
 
 /* ══ other shapes of screen ═════════════════════════════════════════════ */
-/* the letters are in two rows, J and A on a shelf, and the words are a list */
+/* The letters are tall and thin and fill the width, and everything else is on the
+   line down the middle of them. The greeting is as wide as the J and the A, and
+   the globe has the rest of its line. */
 @media (max-aspect-ratio: 1 / 1) {
-  .cx-hi { font-size: clamp(34px, min(8.6vw, var(--air, 120px) * 0.38), 130px); }
-  .cx-who { inset: auto 5vw 2.8svh; display: grid; gap: 0.8svh; }
-  .cx-who li { position: static; width: auto; max-width: none; font-size: clamp(11.5px, min(3.6vw, 2.2svh), 26px); text-align: left; }
+  .cx-hi { font-size: calc(var(--unit, 6.4vw) * 2.15); }
+  .cx-who { inset: auto 0 clamp(14px, 9svh - 36px, 64px); display: grid; justify-items: center; gap: clamp(3px, 2svh - 8px, 14px); }
+  .cx-who li { position: static; max-width: none; font-size: clamp(11.5px, min(3.6vw, 2.2svh), 26px); }
   .cx-who b { display: inline; margin-right: 0.35em; font-size: clamp(15px, min(4.9vw, 3svh), 38px); }
-  .cx-go { text-align: left; }
-  .cx-go b { display: inline-block; margin: 0.35em 0.5em 0 0; }
+  .cx-go b { display: inline-block; margin: 0.45em 0.5em 0 0; }
   .cx-go > span { display: inline; }
+  /* under the ball, because over Pinch is his name */
+  .cx-hello-bubble { top: calc(100% + var(--unit) * 2 + 14px); bottom: auto; padding: 9px 15px 5px; border-width: 3px; border-radius: 20px; font-size: clamp(14px, 3.5vw, 24px); transform-origin: 70% 0; }
+  .cx-hello-bubble::after { top: -12px; bottom: auto; width: 18px; height: 18px; border-width: 3px 0 0 3px; }
   .cx-hero[data-hero="still"] .cx-who li { transform: none; }
-  .cx-still img { height: calc(var(--unit) * 19.5); }
-  .cx-still .cx-hi { left: calc(50% - var(--unit) * 2.52); top: calc(50% - var(--lift) - var(--unit) * 6.8); }
+  .cx-still img { height: calc(var(--unit) * 26.43); top: calc(50% - var(--lift) + var(--unit) * 3.85); }
+  .cx-still .cx-hi { left: calc(50% - var(--unit) * 5.12); top: calc(50% - var(--lift) - var(--unit) * 4.19); }
 }
 
 /* the last of them is two lines before it is in anybody's way */

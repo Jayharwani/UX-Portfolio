@@ -62,6 +62,9 @@ with a pencil bigger than he is, vaults onto the hook of the J and catches it.
   and the photograph both ask it. Look at 320x568, 375x553, 390x844, 750x342,
   768x1024, 1366x768 and 2560x1080 after moving any of it: a phone with its
   browser bars showing is a good deal shorter than the phone.
+- **Upright, JAY is on one line, in letters twice as tall** (`lettersFor` in
+  `letters.ts`), and everything else is centred. Jay asked for that: do not stack
+  the name. `upright()` in `frame.ts` is the only thing that decides which it is.
 - **From 1800px across, sizes are in `--u`** in `comic.css`, which is a hundredth
   of the width until the screen is mostly wide, and then goes by the height.
 - **The intro plays on every load and every refresh**, and a refresh always

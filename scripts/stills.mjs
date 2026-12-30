@@ -2,10 +2,11 @@
  *
  * Photographed from the running site rather than drawn in a design tool, so
  * they cannot go stale: the share card, and the two stills that stand in for
- * the scene when a browser cannot run it. A unit of the scene is a hundred
- * pixels in both: they are the 10.9 and 19.5 units high that frame.ts asks for
- * and a good deal wider, which is what lets the stylesheet put words where they
- * go. It prints where that is, for .cx-still in comic-cover.css.
+ * the scene when a browser cannot run it. Both are a good deal wider than what
+ * frame.ts asks for. The upright one is taken on a square screen, because that is
+ * the widest an upright one gets. It prints how many units high each of them is,
+ * how far up the scene is in it, and where the words go, in units from the
+ * middle: that is what .cx-still in comic-cover.css is made of.
  *
  *   npm run build && npm run preview
  *   node scripts/stills.mjs
@@ -21,10 +22,20 @@ const BARE = ".cx-nav, .cx-hi, .cx-who, .cx-spots { visibility: hidden }";
 const SHOTS = [
   { out: "public/og.png", width: 1200, height: 630, scale: 1, hide: CARD, as: { format: "png" } },
   { out: "public/comic/jay-wide.webp", width: 4200, height: 1090, scale: 1, hide: BARE, as: { format: "webp", quality: 82 } },
-  { out: "public/comic/jay-tall.webp", width: 1948, height: 1950, scale: 1, hide: BARE, as: { format: "webp", quality: 82 } },
+  { out: "public/comic/jay-tall.webp", width: 720, height: 720, scale: 2.6, hide: BARE, as: { format: "webp", quality: 82 } },
 ];
 /** in units, across and down from the middle of the picture */
-const PLACES = `[...document.querySelectorAll(".cx-hi, [data-sign]")].map((e) => { const m = new DOMMatrix(getComputedStyle(e).transform); return (e.dataset.sign ?? "Hi") + " " + ((m.e + (e.dataset.sign ? e.offsetWidth / 2 : 0) - innerWidth / 2) / 100).toFixed(2) + " " + ((m.f + (e.dataset.sign ? 0 : e.offsetHeight) - innerHeight / 2) / 100).toFixed(2) + " (" + (parseFloat(getComputedStyle(e).fontSize) / 100).toFixed(2) + ")"; }).join(", ")`;
+const PLACES = `(() => {
+  const css = (name) => parseFloat(document.querySelector(".cx-stage").style.getPropertyValue(name));
+  const unit = css("--unit");
+  const at = (px) => (px / unit).toFixed(2);
+  const words = [...document.querySelectorAll(".cx-hi, [data-sign]")].map((e) => {
+    const { e: x, f: y } = new DOMMatrix(getComputedStyle(e).transform);
+    const sign = e.dataset.sign;
+    return (sign ?? "Hi") + " " + at(x + (sign ? e.offsetWidth / 2 : 0) - innerWidth / 2) + " " + at(y + (sign ? 0 : e.offsetHeight) - innerHeight / 2);
+  });
+  return [at(innerHeight) + " units high", "up by " + at(css("--lift")), ...words].join(", ");
+})()`;
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 /* no software rendering here: the 3D hero refuses it, and rightly */
 const p = spawn(CHROME, ["--headless=new", "--mute-audio", "--remote-debugging-port=9921", `--user-data-dir=${mkdtempSync(join(tmpdir(), "og-"))}`, "--no-first-run", "--hide-scrollbars", "about:blank"]);

@@ -42,7 +42,7 @@ export function makeGuard(forms: Forms, tall: boolean, q: Fine) {
     group.position.set(
       ball.x - ball.sway * 0.45,
       ball.y + BALL * 2 * ball.flat + 0.74 + (1 - drop * drop) * 8 + Math.max(-0.12, hop.at) + ball.air * 0.6 + ball.go * ball.go * 26,
-      /* upright, he comes down past the front of the shelf and not through it */
+      /* upright, he comes down past the front of the Y and not through its arm */
       ball.z - Math.max(ball.slip * 0.62, ball.tease * 0.4) * 0.25 + 0.1 + (tall ? (1 - drop * drop) * 4.4 : 0),
     );
     group.rotation.set(ball.air * 0.15 - ball.slip * 0.19, 0, ball.sway * 1.1 + Math.sin(t * 15) * 0.05 * fear);

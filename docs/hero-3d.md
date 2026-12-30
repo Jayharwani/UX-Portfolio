@@ -64,7 +64,8 @@ screen tall.
   would be sitting with his hair in it.
 - **He turns over round his middle, and a little higher**, so that neither his hair
   nor his feet go through the words. The camera makes room for that, `FLIP` in
-  `frame.ts`, and on a phone it also keeps him under the top row.
+  `frame.ts`, and on a phone it also keeps him under the top row. There
+  he is a little bigger, and has further to come down.
 - **Two lines the prototype lost.** The pencil never left his hand on a throw,
   because the lines that raised it were behind a comment. They are back.
 - **The box round a selected J has no top left corner.** It went through his face.
@@ -120,6 +121,19 @@ The name stands between two things that are set in pixels: the row along the top
 and the words under the stage. `src/components/comic/frame.ts` measures both and
 works out how big a unit of the scene can be and how far to raise it. The still
 picture uses the same sum, so it is laid out exactly like the scene.
+
+**Upright, the name is still on one line.** It used to be J and A on a shelf with
+the Y under them, and nobody could read it as a name. The letters are as wide as
+ever and twice as tall, `lettersFor` in `letters.ts`: their strokes are moved and
+not stretched, so the lines are no fatter. The greeting and the globe share the
+line above, the ball is tucked under the arm of the Y and in front of it, and
+everything else is centred. Turning a phone round needs the other letters, so
+`mountHero.ts` says so (`onTurn`) and `Hero3D.tsx` puts up a new scene, which takes
+about a fifth of a second.
+
+**A thumb nudges a page without meaning to.** Upright, the words and the film
+button stay until 8.5% of a screen down and then go by themselves. They used to
+fade with the scroll, and half faded words only looked broken.
 
 Under 336 pixels of height, which is a phone on its side with the browser's bars
 showing, the small lines go and the four titles stay. They are still there for a

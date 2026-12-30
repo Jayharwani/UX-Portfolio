@@ -8,16 +8,18 @@
    they are laid out alike.
    -------------------------------------------------------------------------- */
 
+/** Is the screen taller than it is wide? The stylesheet asks the same thing in
+ *  the same words, so the two can never disagree. */
+export const upright = () => window.matchMedia("(max-aspect-ratio: 1 / 1)").matches;
+
 /** in units of the scene: the least that has to be in view, and how far it is
  *  from the middle of that up to the top of everything and down to the edge of
- *  the stage. Upright the greeting is on top, and is this tall. The width has
- *  the pencil in it, on the far side of Jay. */
-const WIDE = { wide: 18.8, high: 10.9, up: 4.3, down: 3.45, say: 0 };
-const TALL = { wide: 10.5, high: 19.5, up: 6.8, down: 6.06, say: 0.9 };
+ *  the stage. The width has the pencil in it, on the far side of Jay, and
+ *  upright the height has the greeting. */
+const WIDE = { wide: 18.8, high: 10.9, up: 4.3, down: 3.45 };
+const TALL = { wide: 16, high: 14, up: 6.5, down: 6.9 };
 /** and the same while Jay is turning over above it, which takes more room */
-const FLIP = { wide: { wide: 18.8, high: 13, up: 8.35, down: 3.45, say: 0 }, tall: { wide: 10.5, high: 19.5, up: 12, down: 6.06, say: 0 } };
-/** the greeting is never smaller than this many pixels */
-const SAY = 30;
+const FLIP = { wide: { wide: 18.8, high: 13, up: 8.35, down: 3.45 }, tall: { wide: 16, high: 14, up: 11.5, down: 6.9 } };
 /** and this is how much air there is under the top row, and over the words */
 const AIR = 14;
 const GAP = 8;
@@ -32,10 +34,9 @@ export function roomOn(stage: HTMLElement): Room {
   const film = document.querySelector<HTMLElement>(".cx-film");
   const who = stage.querySelector<HTMLElement>(".cx-who")!;
   const signs = [...who.children] as HTMLElement[];
-  const tall = stage.clientWidth < stage.clientHeight;
   return {
     head: (film ? film.offsetTop + film.offsetHeight : 0) + AIR,
-    foot: (tall ? stage.clientHeight - who.offsetTop : Math.max(...signs.map((s) => s.offsetHeight))) + GAP,
+    foot: (upright() ? stage.clientHeight - who.offsetTop : Math.max(...signs.map((s) => s.offsetHeight))) + GAP,
   };
 }
 
@@ -43,12 +44,13 @@ export function roomOn(stage: HTMLElement): Room {
  *  the air he may go past the top row when there is nothing in the middle of it,
  *  and upright there is. */
 export function frame(width: number, height: number, { head: row, foot }: Room, flip = false) {
-  const tall = width < height;
-  const { wide, high, up, down, say } = flip ? FLIP[tall ? "tall" : "wide"] : tall ? TALL : WIDE;
+  const tall = upright();
+  const { wide, high, up, down } = flip ? FLIP[tall ? "tall" : "wide"] : tall ? TALL : WIDE;
   const head = flip && !tall ? 0 : row;
   const left = height - head - foot;
-  const unit = Math.min(width / wide, height / high, left / (up + down + say), (left - (say && SAY)) / (up + down));
+  const unit = Math.min(width / wide, height / high, left / (up + down));
   const half = height / unit / 2;
-  const top = up + (say && Math.max(say, SAY / unit));
-  return { unit, lift: Math.max(foot / unit - half + down, Math.min(0, half - top - head / unit)) };
+  const top = half - up - head / unit;
+  /* upright there is room to spare, and it is shared out above and below */
+  return { unit, lift: tall ? top - (left / unit - up - down) * 0.56 : Math.max(foot / unit - half + down, Math.min(0, top)) };
 }

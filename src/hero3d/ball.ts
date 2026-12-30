@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { TOKENS as T, put, Pile } from "./kit";
 import type { Lens, Places } from "./lens";
 import { middleOf, wordsFor } from "./lens";
-import { KEYS, LETTERS, type Key } from "./letters";
+import { KEYS, lettersFor, type Key } from "./letters";
 import { DOWN, TIME, clamp01, lerp, near, smooth, span, type Now } from "./motion";
 import { gloss } from "./paint";
 import { RUN, type Stage } from "./stage";
@@ -53,24 +53,28 @@ export function makeBall(tall: boolean, at: Places, stage: Stage, lens: Lens, re
   const group = new THREE.Group();
   const roller = sphere(q);
   group.add(roller);
-  const home = at.dot[0] + 1.05;
+  const home = at.dot + 1.05;
+  /** upright it is close to the Y, and in front of it, or Pinch would have a claw
+   *  through the side */
+  const fore = tall ? 1.3 : 0;
   const foot = stage.under(new THREE.Group(), 0, 0, 0, 2.6, 2.6);
 
-  const up = 5.3;
+  const letters = lettersFor(tall);
+  const up = letters.J.tall + 0.3;
+  /** upright, the last hop is down past the front of the arm of the Y */
   const front = tall ? 2.3 : 0.3;
   const wake = 0.15;
   const mid = (k: Key) => middleOf(at, k);
   const opening: Hop[] = [
-    { t: TIME.J, x: mid("J"), y: at.J[1], z: 0.3 },
-    { t: TIME.J + wake, x: mid("J"), y: at.J[1] + up, z: 0.3, lift: 2.4, top: true },
-    { t: TIME.A, x: mid("A"), y: at.A[1], z: 0.3 },
-    /* upright, it has to come round the front of the shelf */
-    { t: TIME.A + wake, x: mid("A"), y: at.A[1] + up, z: 0.3, lift: tall ? 0.8 : 2.4, top: true, out: tall ? 2.6 : 0 },
+    { t: TIME.J, x: mid("J"), y: 0, z: 0.3 },
+    { t: TIME.J + wake, x: mid("J"), y: up, z: 0.3, lift: 2.4, top: true },
+    { t: TIME.A, x: mid("A"), y: 0, z: 0.3 },
+    { t: TIME.A + wake, x: mid("A"), y: up, z: 0.3, lift: 2.4, top: true },
     { t: TIME.Y, x: mid("Y"), y: 0, z: tall ? 1.6 : 0.3 },
     { t: TIME.Y + wake, x: mid("Y"), y: up, z: front, lift: tall ? 0.7 : 2.4, top: true, out: tall ? 0.9 : 0 },
-    { t: TIME.dot, x: home, y: 0, z: 0, lift: 1 },
-    { t: TIME.dot + 0.34, x: home, y: 0, z: 0, lift: 0.22 },
-    { t: TIME.dot + 0.5, x: home, y: 0, z: 0 },
+    { t: TIME.dot, x: home, y: 0, z: fore, lift: 1 },
+    { t: TIME.dot + 0.34, x: home, y: 0, z: fore, lift: 0.22 },
+    { t: TIME.dot + 0.5, x: home, y: 0, z: fore },
   ];
 
   const words = wordsFor(tall);
@@ -79,7 +83,7 @@ export function makeBall(tall: boolean, at: Places, stage: Stage, lens: Lens, re
   const last = { x: land[2], y: third.y, z: third.z };
   const lip = { x: home - 0.75, y: 0, z: stage.edge - 0.2 };
   const down: Hop[] = [
-    { t: DOWN.go, x: home, y: 0, z: 0, lift: 0.9 },
+    { t: DOWN.go, x: home, y: 0, z: fore, lift: 0.9 },
     /* right on the edge. For a moment it might not */
     { t: 0.125, ...lip, lift: tall ? 0.5 : 0.7 },
     { t: DOWN.words[0], x: land[0], y: first.y + resting(0, land[0]), z: first.z, lift: tall ? 3.3 : 1.6 },
@@ -89,7 +93,7 @@ export function makeBall(tall: boolean, at: Places, stage: Stage, lens: Lens, re
   ];
 
   /** what whoever is riding on it needs to know */
-  const is = { x: home, y: 0, z: 0, flat: 1, sway: 0, slip: 0, tease: 0, air: 0, go: 0, landings: "" };
+  const is = { x: home, y: 0, z: fore, flat: 1, sway: 0, slip: 0, tease: 0, air: 0, go: 0, landings: "" };
   /** how far it is through the hop it is in, and how fast it is going up */
   let [u, rate] = [0, 0];
   const follow = (hops: Hop[], t: number, rush: boolean) => {
@@ -132,15 +136,15 @@ export function makeBall(tall: boolean, at: Places, stage: Stage, lens: Lens, re
       follow(opening, c, false);
       /* it rides the letter up, and then rolls off the corner of it */
       const k = KEYS.filter((l) => c >= TIME[l]).pop()!;
-      const roof = at[k][1] + LETTERS[k].tall * high(k);
-      const off = Math.max(0, Math.abs(is.x - mid(k)) - LETTERS[k].wide * 0.45);
+      const roof = letters[k].tall * high(k);
+      const off = Math.max(0, Math.abs(is.x - mid(k)) - letters[k].wide * 0.45);
       if (c < TIME[k] + wake) is.y = roof;
-      else if (off < BALL && !(tall && k !== "J")) is.y = Math.max(is.y, roof - BALL + Math.sqrt(BALL * BALL - off * off));
+      else if (off < BALL && !(tall && k === "Y")) is.y = Math.max(is.y, roof - BALL + Math.sqrt(BALL * BALL - off * off));
       /* and it gives a little when somebody lands on it */
       squash = Math.max(hits(opening, c, 0.06), 0.45 * smooth(clamp01(1 - Math.abs(c - TIME.land - 0.03) / 0.09)));
       is.landings = `i${count(opening, c)}`;
     } else if (dive <= DOWN.go) {
-      [is.x, is.y, is.z, rate, u] = [home, 0, 0, 0, 0];
+      [is.x, is.y, is.z, rate, u] = [home, 0, fore, 0, 0];
       squash = smooth(span(dive, 0, DOWN.go)) * 0.7;
       is.landings = "";
     } else {
@@ -148,7 +152,7 @@ export function makeBall(tall: boolean, at: Places, stage: Stage, lens: Lens, re
       /* and over the edge of every step the same way, never through it */
       for (let k = 0; k < 3; k++) {
         const past = is.z - stage.edge - RUN * k;
-        if (past < BALL && past > -RUN) is.y = Math.max(is.y, -stage.rise * k - BALL + Math.sqrt(BALL * BALL - Math.max(0, past) ** 2));
+        if (past < BALL && past > -RUN) is.y = Math.max(is.y, stage.floors[k] - BALL + Math.sqrt(BALL * BALL - Math.max(0, past) ** 2));
       }
       squash = Math.max(hits(down.slice(0, 5), dive, 0.026), dive > DOWN.hold ? smooth(clamp01(1 - Math.abs(dive - DOWN.hold - 0.02) / 0.03)) : 0);
       is.landings = `d${count(down.slice(1), dive)}`;
@@ -183,8 +187,8 @@ export function makeBall(tall: boolean, at: Places, stage: Stage, lens: Lens, re
     } else roller.rotation.set(rollX(group.position.z), 0, rollZ(group.position.x));
 
     /* the floor under it, which on the way down is a different one each time */
-    const steps = dive > DOWN.go ? clamp01(Math.ceil((is.z - stage.edge) / RUN) / 3) * 3 : 0;
-    const under = intro && tall && clock < TIME.A + 0.25 ? at.J[1] + 0.006 : -stage.rise * steps;
+    const steps = dive > DOWN.go ? Math.min(3, Math.max(0, Math.ceil((is.z - stage.edge) / RUN))) : 0;
+    const under = stage.floors[steps];
     const lift = clamp01((is.y - under) / 5);
     foot.position.set(is.x, under + 0.012, is.z);
     foot.scale.set(lerp(2.7, 1.2, lift), 1, lerp(2.7, 1.2, lift));

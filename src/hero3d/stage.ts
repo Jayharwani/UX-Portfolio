@@ -13,9 +13,12 @@ import { mix } from "./paint";
    and on the way down turns from yellow to orange to coral.
    -------------------------------------------------------------------------- */
 
-/** how deep a step is, and how far below the last one */
+/** how deep a step is */
 export const RUN = 5.4;
-export const riseOf = (tall: boolean) => (tall ? 6.4 : 4.6);
+/** And how high each of the floors is: the stage, and then the steps. Upright the
+ *  first is a long way down, because the front of the stage is what the words
+ *  are read on. */
+export const floorOf = (tall: boolean, k: number) => (tall && k ? -7.6 - 6.4 * k : -4.6 * k);
 /** where the stage ends and the first step begins */
 export const edgeOf = (tall: boolean) => (tall ? 2.6 : 2.7);
 const ACROSS = 60;
@@ -84,18 +87,19 @@ const front = () =>
   });
 
 export function makeStage(scene: THREE.Scene, tall: boolean) {
-  const [rise, edge] = [riseOf(tall), edgeOf(tall)];
+  const edge = edgeOf(tall);
+  const floors = [0, 1, 2, 3].map((k) => floorOf(tall, k));
   const sky = color(T.sun);
   scene.background = sky;
   const pool = lightPool(tall);
   scene.add(pool.mesh);
 
   const floor = new THREE.ShadowMaterial();
-  const tops = sheets([0, 1, 2, 3].map((k) => [-rise * k, k < 3 ? edge + RUN * k : edge + RUN * 2 + 60, -rise * k, k ? edge + RUN * (k - 1) : -50]), [0, 1, 0]);
+  const tops = sheets(floors.map((y, k) => [y, k < 3 ? edge + RUN * k : edge + RUN * 2 + 60, y, k ? edge + RUN * (k - 1) : -50]), [0, 1, 0]);
   const ground = new THREE.Mesh(tops, floor);
   ground.receiveShadow = true;
   const riser = front();
-  scene.add(ground, new THREE.Mesh(sheets([0, 1, 2].map((k) => [-rise * (k + 1), edge + RUN * k, -rise * k, edge + RUN * k]), [0, 0, 1]), riser));
+  scene.add(ground, new THREE.Mesh(sheets([0, 1, 2].map((k) => [floors[k + 1], edge + RUN * k, floors[k], edge + RUN * k]), [0, 0, 1]), riser));
 
   /* the soft dark under a thing, which is what stands it on the floor */
   const shade = new THREE.MeshBasicMaterial({ map: glowing([[0, 1], [0.55, 0.45], [1, 0]]), transparent: true, depthWrite: false });
@@ -132,6 +136,6 @@ export function makeStage(scene: THREE.Scene, tall: boolean) {
     pool.material.opacity = lerp(0.95, 0, clamp01(night * 1.6));
     return night;
   };
-  return { step, under, edge, rise };
+  return { step, under, edge, floors };
 }
 export type Stage = ReturnType<typeof makeStage>;

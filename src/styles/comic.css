@@ -625,7 +625,8 @@
 }
 
 @media (max-width: 640px), (max-height: 480px) {
-  .cx-film { width: 48px; margin-right: 0; justify-content: center; }
+  /* the gap after it is the one between the two words */
+  .cx-film { width: 48px; margin-right: 12px; justify-content: center; }
   /* still its name, for anybody who cannot see the button */
   .cx-film-say { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
@@ -636,6 +637,7 @@
 }
 @media (max-width: 380px) {
   .cx-nav .cx-btn { --in: 11px; }
+  .cx-film { margin-right: 8px; }
   /* the longest name still has its margin */
   .cx-page .cx-h2 { font-size: 12.8vw; }
   .cx-hello .cx-h2 { font-size: 14.2vw; }
@@ -644,7 +646,7 @@
 @media (max-width: 340px) {
   .cx-nav, .cx-nav nav { gap: 4px; }
   .cx-nav .cx-btn, .cx-nav[data-bare] .cx-btn { --in: 7px; font-size: clamp(14px, 5vw, 16px); }
-  .cx-nav .cx-film { width: 44px; }
+  .cx-nav .cx-film { width: 44px; margin-right: 6px; }
   .cx-credits { column-gap: 14px; font-size: 15px; }
   .cx-note b { font-size: 15vw; }
   .cx-tags { gap: 12px; }

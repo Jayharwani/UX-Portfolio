@@ -2,25 +2,27 @@ import * as THREE from "three";
 import { frame, type Room } from "../components/comic/frame";
 import { LETTERS, type Key } from "./letters";
 import { DOWN, TIME, clamp01, rail, smooth, span, type Now, type Pick } from "./motion";
-import { RUN, edgeOf, riseOf } from "./stage";
+import { RUN, edgeOf, floorOf } from "./stage";
 
-/** where everything stands: its left foot */
-export type Places = Record<Pick, [x: number, y: number]>;
-export const placesFor = (tall: boolean): Places =>
-  tall ? { J: [-3.95, 7.15], A: [-0.25, 7.15], Y: [-4.1, 0], dot: [1.15, 0] } : { J: [-7.35, 0], A: [-3.6, 0], Y: [0.75, 0], dot: [6.05, 0] };
-export const middleOf = (at: Places, k: Key) => at[k][0] + LETTERS[k].wide / 2;
+/** Where everything stands: its left foot. Upright the letters are closer, and
+ *  the full stop is tucked in under the arm of the Y. */
+export type Places = Record<Pick, number>;
+export const placesFor = (tall: boolean): Places => (tall ? { J: -5.85, A: -2.1, Y: 1.65, dot: 4.78 } : { J: -7.35, A: -3.6, Y: 0.75, dot: 6.05 });
+export const middleOf = (at: Places, k: Key) => at[k] + LETTERS[k].wide / 2;
 
 /** the words, one to a step: how tall an em is, and where each one stands */
 export const wordsFor = (tall: boolean) => {
   const em = tall ? 1.5 : 2.15;
   const across = tall ? [0.5, -0.5, -0.9] : [1.7, -2.5, -0.5];
-  return { em, at: across.map((x, k) => new THREE.Vector3(x, -riseOf(tall) * (k + 1), edgeOf(tall) + RUN * k + 2.5)) };
+  return { em, at: across.map((x, k) => new THREE.Vector3(x, floorOf(tall, k + 1), edgeOf(tall) + RUN * k + 2.5)) };
 };
 /** and how wide each of them is, in ems */
 const WIDE = [4.07, 3.1, 1.61];
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const SLOPE = Math.tan((13 * Math.PI) / 180);
+/** upright, how high up the middle of the picture is: half way up to the globe */
+const MIDDLE = 6.1;
 
 export function makeLens(tall: boolean, at: Places) {
   const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 160);
@@ -39,10 +41,11 @@ export function makeLens(tall: boolean, at: Places) {
     const see = (wide: number, high: number) => Math.max(wide / 2 / SLOPE / camera.aspect, high / 2 / SLOPE);
     const { unit, lift } = frame(width, height, room);
     const far = see(0, height / unit);
-    rest = tall ? [V(-1.6, 7.4 - lift, far), V(-0.42, 5.7 - lift)] : [V(-2.2, 4.6 - lift, far), V(0, 2.5 - lift)];
+    /* it stands a long way off an upright one, and has to go further round it to
+       see as much of the insides of the letters */
+    rest = tall ? [V(far * -0.06, far * 0.075 + MIDDLE - lift, far), V(0, MIDDLE - lift)] : [V(-2.2, 4.6 - lift, far), V(0, 2.5 - lift)];
 
     const [J, A, Y] = [middleOf(at, "J"), middleOf(at, "A"), middleOf(at, "Y")];
-    const y = at.J[1];
     /* while Jay is in the air it stands back and looks up, and settles once he
        has the pencil */
     const flip = frame(width, height, room, true);
@@ -51,10 +54,10 @@ export function makeLens(tall: boolean, at: Places) {
     const times = [TIME.J - 0.1, TIME.A, TIME.Y, TIME.dot, TIME.write[0], TIME.vault + 0.3, TIME.grab + 0.5];
     intro = [
       tall
-        ? [V(J - 0.6, y + 1.9, see(4.6, 8)), V(0, y + 1.9, see(8, 9)), V(-0.6, 4.6, see(9, 13)), V(-1, 6.4, far * 0.98), air[0], air[0], rest[0]]
+        ? [V(J - 1.6, 4, see(6, 16)), V((J + A) / 2 - 1.6, 5, see(9.6, 16)), V((J + Y) / 2 - 2, 6.5, see(13, 16)), V(far * -0.05, far * 0.07 + MIDDLE, far * 0.96), air[0], air[0], rest[0]]
         : [V(J - 1.6, 2, see(6, 9.4)), V((J + A) / 2 - 1.2, 2.3, see(10, 9.8)), V((J + Y) / 2 - 1, 2.9, see(14.5, 10.2)), V(-1.6, 3.8, far * 0.96), air[0], air[0], rest[0]],
       tall
-        ? [V(J, y + 2.5), V(-0.2, y + 2.6), V(-0.4, 5.2), V(0, 5.9), air[1], air[1], rest[1]]
+        ? [V(J, 6), V((J + A) / 2, 6), V((J + Y) / 2, 6), V(0, MIDDLE), air[1], air[1], rest[1]]
         : [V(J, 3.7), V((J + A) / 2, 3.7), V((J + Y) / 2, 3.6), V(-0.2, 2.9), air[1], air[1], rest[1]],
     ].map((stops) => rail(times, stops));
 

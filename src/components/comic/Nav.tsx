@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Film } from "./Film";
+import { upright } from "./frame";
 import { travel } from "./turn";
 
 /** From the cover there is a ball to watch on the way. From anywhere else it is
@@ -17,7 +18,8 @@ const toWork = (e: MouseEvent) => {
 export function Nav() {
   const [away, setAway] = useState(false);
   /* over the cover it is only words, and needs boxes round them once there is
-     something to read underneath. The film goes when the cover's words do */
+     something to read underneath. The film goes when the cover's words do, and
+     on a phone a thumb moves the page a little without meaning to */
   const [bare, setBare] = useState(true);
   const [top, setTop] = useState(true);
 
@@ -26,7 +28,7 @@ export function Nav() {
     const on = () => {
       const y = window.scrollY;
       setBare(y < window.innerHeight * 1.45);
-      setTop(y < 40);
+      setTop(y < (upright() ? window.innerHeight * 0.085 : 40));
       /* a few pixels of grace, or a thumb resting on the glass flickers it */
       if (Math.abs(y - last) < 8) return;
       setAway(y > last && y > Math.min(120, window.innerHeight * 0.15));
