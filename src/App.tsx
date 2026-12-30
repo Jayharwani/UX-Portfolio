@@ -27,8 +27,9 @@ function RouteFallback() {
      one of the two */
   const { pathname } = useLocation();
   if (pathname === "/") return <div style={{ height: "max(100svh, 270px)", background: can3D() && wantsIntro() ? "#C9A7FF" : "#FFC93C" }} />;
+  if (pathname === "/headroom") return <div style={{ height: "100svh", background: "#DDF5E6" }} />;
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: pathname === "/headroom" ? "#F7F8F7" : "#05070C" }}>
+    <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#05070C" }}>
       <span
         style={{
           fontFamily: "'Geist Mono', ui-monospace, monospace",

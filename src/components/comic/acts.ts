@@ -66,8 +66,13 @@ export const ACTS: Record<string, Act> = {
   },
   headroom(turn, row) {
     const q = gsap.utils.selector(turn);
-    scene(turn, 0, row).fromTo(q(".cx-nose"), { scaleX: 0.16 }, { scaleX: 1, ease: "back.out(1.5)", duration: 0.9, transformOrigin: "0% 60%" }, 0.25);
-    scene(turn, 2, row).from(q(".cx-phone-solo"), { yPercent: 75, rotate: -8, ease: "back.out(1.3)" }, 0.1);
+    scene(turn, 0, row)
+      .fromTo(q(".cx-nose"), { scaleX: 0.16 }, { scaleX: 1, ease: "back.out(1.5)", duration: 0.9, transformOrigin: "0% 60%" }, 0.25)
+      .from(q(".cx-yes"), { scale: 0, rotate: -30, ease: "back.out(2)", duration: 0.4, transformOrigin: "10% 100%" }, 0.1);
+    /* the phone comes up with the shape on it, and the shape comes out of the phone */
+    scene(turn, 2, row)
+      .from(q(".cx-phone-solo, .cx-today"), { y: 240, rotate: -8, ease: "back.out(1.3)" }, 0)
+      .from(q(".cx-today img"), { scale: 0.62, rotate: -50, ease: "back.out(1.8)", duration: 0.6 }, 0.35);
   },
   bumper(turn, row) {
     const q = gsap.utils.selector(turn);

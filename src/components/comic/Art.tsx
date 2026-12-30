@@ -76,8 +76,12 @@ export function Liar() {
       <circle className="ob-ink" cx="88" cy="126" r="10" />
       <circle className="ob-ink" cx="144" cy="126" r="10" />
       <path className="ob ob-sun cx-nose" d="M126 142L318 124Q328 134 318 144L126 164Q116 152 126 142Z" />
-      <path className="ob-line" d="M92 184Q126 172 160 186" />
-      <text className="ob-word ob-word-ink" x="127" y="62" textAnchor="middle">$2,500</text>
+      <path className="ob-line" d="M90 178Q126 204 162 176" />
+      <text className="ob-word ob-word-ink" x="106" y="62" textAnchor="middle">$2,500</text>
+      <g className="cx-yes">
+        <path className="ob ob-paper" d="M206 8H308Q326 8 326 26V54Q326 72 308 72H236L204 96L212 70Q190 68 190 54V26Q190 8 206 8Z" />
+        <text className="ob-word ob-word-ink" x="258" y="53" textAnchor="middle">Yes!</text>
+      </g>
     </svg>
   );
 }

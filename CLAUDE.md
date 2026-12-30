@@ -116,6 +116,19 @@ the lights come on. `docs/hero-3d.md` has the whole of it.
 - **Its fallback is two pictures with nothing behind them**, `night-wide.webp` and
   `night-tall.webp`: `node scripts/stills.mjs night`.
 
+## The Headroom case study, `/headroom`
+
+It is not built from `CaseShell`. It is one page around the app's own 3D shape, and
+`docs/headroom-case.md` has the whole of it.
+
+- **All of its styles are under `.hr-case`**, in `headroom.css` and
+  `headroom-phone.css`, with its own type and colours, which are the app's.
+- **The scroll picks the moment and springs move it.** Every moment has to be able
+  to begin from any other, and nothing is drawn while the reader is still.
+- **Its words are in `src/components/headroom/content.ts`** and are Jay's.
+- **It shares the homepage's `three` chunk.** Importing anything new from `three`
+  there grows the cover's download, which is nearly full.
+
 ## What this is
 
 Jay Harwani's portfolio (jayharwani.com): the comic homepage, three case studies
@@ -174,7 +187,8 @@ fails the deploy outright.
   the case studies share and nothing else; 72 kB of dead homepages came out of it
   in December 2026. A rule for one page goes in that page's own stylesheet.
 - Fonts come from Google Fonts and Fontshare, in one link in `index.html`. Adding
-  a family there makes that file bigger for everybody.
+  a family there makes that file bigger for everybody. Headroom's is in
+  `src/assets/fonts/` and is only downloaded by its own page.
 
 ## Hard rules
 
@@ -195,9 +209,8 @@ fails the deploy outright.
 6. **Locked palette on the homepage**: the tokens on `.cx`, and mixes of them.
    `scripts/check-tokens.mjs` checks the copy WebGL needs.
 7. **A case study is themed by its own product, not by the template.**
-   `CaseShell` takes `theme="light" | "dark"` and a named accent. Headroom is
-   light because the app is a warm off-white with a deep emerald; its accent
-   `#0A7A52` is sampled from the running product, not chosen. When adding a
+   `CaseShell` takes `theme="light" | "dark"` and a named accent. Headroom has
+   a page of its own, in the running app's colours and type. When adding a
    theme, re-point the existing tokens rather than writing new rules per
    component, and re-run the contrast audit: ink on paper needs more alpha
    than paper on ink to reach the same ratio.

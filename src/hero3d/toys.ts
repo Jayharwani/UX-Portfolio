@@ -119,10 +119,10 @@ function note(q: Fine) {
     .add(roundBox(1.9, 1.12, 0.2, 0.09, 4), green)
     .add(plate(1.66, 0.88, 0.014, 0.09), clay(mix(T.green, T.ink, 0.35)), put([0, 0, 0.098]))
     .add(plate(1.58, 0.8, 0.02, 0.06), green, put([0, 0, 0.1]))
-    .add(new THREE.TorusGeometry(0.2, 0.03, 10, q(24), PI * 0.8), gloss(T.ink), put([0, -0.42, 0.12], [0, 0, PI * 0.1]))
+    .add(new THREE.TorusGeometry(0.2, 0.03, 10, q(24), PI * 0.8), gloss(T.ink), put([0, -0.23, 0.12], [0, 0, PI * 1.1]))
     .add(new THREE.CapsuleGeometry(0.085, 0.6, q(10), q(20)), gloss(T.sun), put([0, -0.08, 0.12], [0.1, 0.55, 0]).multiply(put([0, 0, 0.3], [PI / 2, 0, 0])));
-  /* the ends of his mouth */
-  for (const a of [0.1, 0.9]) p.add(ball(0.03, q, 12), gloss(T.ink), put([Math.cos(a * PI) * 0.2, -0.42 + Math.sin(a * PI) * 0.2, 0.12]));
+  /* the ends of his grin */
+  for (const a of [1.1, 1.9]) p.add(ball(0.03, q, 12), gloss(T.ink), put([Math.cos(a * PI) * 0.2, -0.23 + Math.sin(a * PI) * 0.2, 0.12]));
   for (const x of [-0.3, 0.3]) p.add(ball(0.22, q, 32), gloss(T.paper), put([x, 0.12, 0.12], [0, 0, 0], [1, 1, 0.55])).add(ball(0.1, q, 24), gloss(T.ink), put([x + 0.04, 0.11, 0.225], [0, 0, 0], [1, 1, 0.4]));
   return [p.under(put([0, 0, 0], [-0.06, -0.12, -0.05])).mesh()];
 }

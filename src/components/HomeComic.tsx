@@ -8,7 +8,7 @@ import { Burst, Panel } from "./comic/Panel";
 import { Buried, Burger, Chef, Finder, Liar, Plane, Runaway } from "./comic/Art";
 import { SwitchToy } from "./comic/toys/SwitchToy";
 import { SiftToy } from "./comic/toys/SiftToy";
-import { SnipToy } from "./comic/toys/SnipToy";
+import { SnapToy } from "./comic/toys/SnapToy";
 import { PauseToy } from "./comic/toys/PauseToy";
 import { can3D } from "./comic/visit";
 import { ISSUES, type IssueKey } from "../data/issues";
@@ -94,11 +94,20 @@ export function HomeComic() {
           <Page issue={HEADROOM}>
             <Panel say={HEADROOM.panels[0]} cut="right" tone="sun" out={<Liar />} />
             <Panel say={HEADROOM.panels[1]} cut="both">
-              <SnipToy />
+              <SnapToy />
             </Panel>
-            <Panel say={HEADROOM.panels[2]} cut="left" tone="sky">
+            <Panel
+              say={HEADROOM.panels[2]}
+              cut="left"
+              tone="sky"
+              out={
+                <div className="cx-today">
+                  <img src="/comic/headroom-shape.webp" width="760" height="748" decoding="async" {...LATER} alt="" />
+                </div>
+              }
+            >
               <div className="cx-phone cx-phone-solo">
-                <img src="/comic/headroom.webp" width="446" height="750" decoding="async" {...LATER} alt="Headroom showing 1,730 dollars safe to spend, 87 a day." />
+                <img src="/comic/headroom.webp" width="640" height="1385" decoding="async" {...LATER} alt="Headroom open on a phone: 85 dollars to spend today, and your bills are covered until payday." />
               </div>
             </Panel>
           </Page>
