@@ -1,4 +1,4 @@
-/* The three pictures of the hero, taken from the hero itself.
+/* The pictures of the two 3D scenes, taken from the scenes themselves.
  *
  * Photographed from the running site rather than drawn in a design tool, so
  * they cannot go stale: the share card, and the two stills that stand in for
@@ -8,8 +8,11 @@
  * how far up the scene is in it, and where the words go, in units from the
  * middle: that is what .cx-still in comic-cover.css is made of.
  *
+ * The other two are the office at the end of the page, with nothing behind it:
+ * the sky is the page's own.
+ *
  *   npm run build && npm run preview
- *   node scripts/stills.mjs
+ *   node scripts/stills.mjs          (or some of them: node scripts/stills.mjs night)
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -23,6 +26,8 @@ const SHOTS = [
   { out: "public/og.png", width: 1200, height: 630, scale: 1, hide: CARD, as: { format: "png" } },
   { out: "public/comic/jay-wide.webp", width: 4200, height: 1090, scale: 1, hide: BARE, as: { format: "webp", quality: 82 } },
   { out: "public/comic/jay-tall.webp", width: 720, height: 720, scale: 2.6, hide: BARE, as: { format: "webp", quality: 82 } },
+  { out: "public/comic/night-wide.webp", width: 2500, height: 960, scale: 1, night: true },
+  { out: "public/comic/night-tall.webp", width: 560, height: 1160, scale: 2, night: true },
 ];
 /** in units, across and down from the middle of the picture */
 const PLACES = `(() => {
@@ -68,9 +73,41 @@ await cmd("Page.enable");
 await cmd("Page.addScriptToEvaluateOnNewDocument", {
   source: `sessionStorage.setItem("cx-intro", "1"); Object.defineProperty(document, "referrer", { get: () => location.origin + "/friction" }); { const later = setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 2000 ? 20000 : ms, ...a); }`,
 });
+/* the words take up more of a narrower screen than this one, and no star is to be
+   behind them on any of them */
+await cmd("Page.addScriptToEvaluateOnNewDocument", {
+  source: `addEventListener("DOMContentLoaded", () => document.head.insertAdjacentHTML("beforeend", "<style>@media (min-aspect-ratio: 1 / 1) { .cx-ask { min-width: 64vw; min-height: 60svh } }</style>"))`,
+});
+const only = process.argv[2] ?? "";
 const up = () => ev(`!!document.querySelector(".cx-world[data-up]")`);
 let missed = 0;
-for (const { out, width, height, scale, hide, as } of SHOTS) {
+const took = (out, data, more = "") => {
+  const picture = Buffer.from(data, "base64");
+  writeFileSync(out, picture);
+  console.log(`  wrote ${out}, ${Math.round(picture.length / 1024)} KB. ${more}`);
+};
+/** Straight from the scene's own canvas, in the frame it was drawn in: a picture of
+ *  the page has no see-through parts, and this one is all sky. */
+const NIGHT = `new Promise((done) => requestAnimationFrame(() =>
+  done(document.querySelector(".cx-night canvas").toDataURL("image/webp", 0.82).split(",")[1])))`;
+/** the office is made when somebody is near it, and has to have come in */
+async function office({ out, width, height, scale }) {
+  await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
+  await cmd("Page.navigate", { url: "http://localhost:4173/#hello" });
+  await wait(300);
+  const there = () => ev(`!!document.querySelector(".cx-night[data-up]")`);
+  for (let i = 0; i < 150 && !(await there()); i++) await wait(100);
+  if (!(await there())) return void (missed++, console.log(`  the office never came up, so ${out} was not written`));
+  await wait(4200);
+  const { result } = await cmd("Runtime.evaluate", { expression: NIGHT, awaitPromise: true, returnByValue: true });
+  took(out, result.value);
+}
+for (const shot of SHOTS.filter((s) => s.out.includes(only))) {
+  if (shot.night) {
+    await office(shot);
+    continue;
+  }
+  const { out, width, height, scale, hide, as } = shot;
   await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
   await cmd("Page.navigate", { url: "http://localhost:4173/" });
   await wait(300);
@@ -82,9 +119,7 @@ for (const { out, width, height, scale, hide, as } of SHOTS) {
     console.log(`  the 3D hero never came up, so ${out} was not written`);
     continue;
   }
-  const picture = Buffer.from((await cmd("Page.captureScreenshot", as)).data, "base64");
-  writeFileSync(out, picture);
-  console.log(`  wrote ${out}, ${Math.round(picture.length / 1024)} KB. ${await ev(PLACES)}`);
+  took(out, (await cmd("Page.captureScreenshot", as)).data, await ev(PLACES));
 }
 p.kill();
 process.exit(missed);

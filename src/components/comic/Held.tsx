@@ -48,15 +48,3 @@ export function WaitSign() {
     </g>
   );
 }
-
-export function Bottle() {
-  return (
-    <g transform="rotate(12)">
-      <path className="ob ob-glass" d="M-12-126H12V-96Q34-84 34-58V24Q34 40 18 40H-18Q-34 40-34 24V-58Q-34-84-12-96Z" />
-      <path className="ob ob-paper" d="M-17-48H17V20H-17Z" />
-      <path className="ob-line ob-line-s" d="M-8-32H8M-8-18H8M-8-4H3" />
-      <path className="ob ob-sun" d="M-10-146H10V-124H-10Z" />
-      <path className="ob-glint" d="M-24-54V-18" />
-    </g>
-  );
-}

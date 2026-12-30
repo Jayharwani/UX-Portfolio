@@ -53,54 +53,11 @@ export function puck(r: number, h: number, edge = 0.06, around = 48, n = 5): THR
   return lathe([...line, [0, h / 2]], around);
 }
 
-/** a flat plate with round corners, facing you: the printing on the banknote */
-export function plate(w: number, h: number, d: number, r: number): Solid {
-  const ring: number[][] = [];
-  for (const [sx, sy, from] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]])
-    for (let i = 0; i <= 6; i++) {
-      const a = ((from + i / 6) * Math.PI) / 2;
-      ring.push([sx * (w / 2 - r) + Math.cos(a) * r, sy * (h / 2 - r) + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
-    }
-  const n = ring.length;
-  const position = [0, 0, d, ...ring.flatMap(([x, y]) => [x, y, d]), ...ring.flatMap(([x, y]) => [x, y, d]), ...ring.flatMap(([x, y]) => [x, y, 0])];
-  const normal = [...Array.from({ length: n + 1 }, () => [0, 0, 1]).flat(), ...ring.flatMap(([, , x, y]) => [x, y, 0]), ...ring.flatMap(([, , x, y]) => [x, y, 0])];
-  const index = ring.flatMap((_, i) => {
-    const j = (i + 1) % n;
-    const [a, b, c, e] = [1 + n + i, 1 + n + j, 1 + n * 2 + i, 1 + n * 2 + j];
-    return [0, 1 + i, 1 + j, a, c, b, b, c, e];
-  });
-  return { position, normal, index };
-}
-
-/** a leaf of lettuce: a disc whose edge goes up and down, seen from both sides */
-export function leaf(around: number): Solid {
-  const position: number[] = [];
-  const index: number[] = [];
-  const rings = [[0.3, 0], [0.62, 0.25], [0.79, 0.65], [0.89, 1]];
-  for (let i = 0; i <= around; i++) {
-    const a = (i / around) * Math.PI * 2;
-    for (const [r, k] of rings) {
-      const out = r + 0.03 * k * Math.sin(a * 5);
-      position.push(Math.cos(a) * out, Math.sin(a * 11) * 0.075 * k * k - 0.05 * k, Math.sin(a) * out);
-    }
-  }
-  const k = rings.length;
-  for (let i = 0; i < around; i++)
-    for (let j = 0; j < k - 1; j++) {
-      const q = i * k + j;
-      index.push(q, q + 1, q + k, q + 1, q + k + 1, q + k);
-    }
+/** a sheet of points, facing whichever way its triangles do */
+export function smoothed(position: number[], index: number[]): Solid {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   g.setIndex(index);
   g.computeVertexNormals();
-  const normal = [...g.attributes.normal.array];
-  /* the seam: both ends of the ring face the same way */
-  for (let j = 0; j < k * 3; j++) normal[around * k * 3 + j] = normal[j] = (normal[j] + normal[around * k * 3 + j]) / 2;
-  const points = position.length / 3;
-  return {
-    position: [...position, ...position],
-    normal: [...normal, ...normal.map((x) => -x)],
-    index: [...index, ...index.flatMap((_, i) => (i % 3 ? [] : [index[i] + points, index[i + 2] + points, index[i + 1] + points]))],
-  };
+  return { position, normal: g.attributes.normal.array as Float32Array, index };
 }

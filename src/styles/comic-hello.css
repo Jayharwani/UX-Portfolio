@@ -1,0 +1,119 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   THE OTHER END OF THE PAGE.
+
+   An office at night, drawn on a canvas behind everything else. The words are on
+   the left of it and what each team gets is along the foot of it; upright, all of
+   that is above and below it instead, and the canvas has a place of its own.
+
+   src/office/mountNight.ts says how things stand: data-fit is "no", "near" or
+   "yes", data-held is there while Jay is in somebody's hand, and data-ready when
+   he can be taken.
+   ══════════════════════════════════════════════════════════════════════════ */
+.cx-hello {
+  --flat: var(--ink);
+  --head: min(4.95vw, 9.6svh);
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
+  padding: clamp(78px, 13.5svh, 170px) var(--pad) clamp(14px, 3.4svh, 44px);
+  background: linear-gradient(transparent 60px, var(--ink) 60px, var(--night) 46%);
+  color: var(--paper);
+  isolation: isolate;
+}
+.cx-hello :focus-visible { outline-color: var(--sun); }
+/* the edge that bends on the way in is behind the sky, not in front of the moon */
+.cx-hello .cx-rim { z-index: -2; }
+.cx-night { position: absolute; inset: 0; z-index: -1; }
+.cx-night canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.4s; touch-action: pan-y; }
+.cx-night[data-up] canvas { opacity: 1; }
+
+/* ── the words ─────────────────────────────────────────────────────────── */
+/* He may be carried past them, and so may the pointer that is carrying him. */
+.cx-ask { justify-self: start; align-self: start; pointer-events: none; transition: opacity 0.25s; }
+.cx-ask a { pointer-events: auto; }
+.cx-hello[data-held] .cx-ask { opacity: 0.28; }
+.cx-hello h2 { display: grid; color: var(--sun); font: 400 var(--head) / 1 var(--show); }
+.cx-hello h2 i { display: block; font-style: normal; white-space: nowrap; }
+.cx-ask-sub { display: grid; margin-top: 2.2svh; font-size: clamp(16px, min(1.5vw, 2.7svh), 34px); font-weight: 600; }
+/* if it takes two lines, one sentence on each */
+.cx-ask-sub .cx-out > span { display: inline-block; }
+.cx-hello .cx-acts { align-items: center; gap: 14px 16px; margin-top: 2.8svh; color: var(--ink); }
+.cx-hello .cx-btn { --side: var(--red); }
+
+/* Both of them are always here, one on top of the other. The one that is not true
+   is hidden, and not only see-through: nobody should have it read to them. */
+.cx-out, .cx-in {
+  grid-area: 1 / 1;
+  transform-origin: 0 100%;
+  transition: opacity 0.35s, transform 0.7s cubic-bezier(0.2, 1.5, 0.4, 1), visibility 0s;
+}
+.cx-in, .cx-hello[data-fit="yes"] .cx-out { visibility: hidden; opacity: 0; transition-delay: 0s, 0s, 0.35s; }
+.cx-in { transform: translateY(0.5em) rotate(4deg); }
+.cx-hello[data-fit="yes"] .cx-out { transform: translateY(-0.3em); }
+.cx-hello[data-fit="yes"] .cx-in { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.cx-hello[data-fit="yes"] .cx-btn-sun { animation: cx-ask 0.9s 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 3; }
+@keyframes cx-ask { 40% { scale: 1.09; rotate: -2deg; } }
+
+/* ── him ───────────────────────────────────────────────────────────────── */
+/* A button that is kept on top of him, wherever he is. */
+.cx-grab { position: absolute; left: 0; top: 0; visibility: hidden; padding: 0; border: 0; background: none; transform-origin: 0 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* there from the moment there is a scene, and all the way through: a button that is
+   hidden while he is on his way in lets go of the keyboard */
+.cx-hello[data-fit] .cx-grab { visibility: visible; }
+.cx-hello[data-held], .cx-hello[data-held] .cx-grab { cursor: grabbing; }
+/* once he is in, a finger on him scrolls the page like any other */
+.cx-hello[data-fit="yes"] .cx-grab { touch-action: pan-y; }
+.cx-hello .cx-grab:focus-visible { outline-offset: 6px; }
+.cx-grab b {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 0.42em 0.75em 0.24em;
+  border: 3px solid var(--ink);
+  border-radius: 0.5em;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: clamp(14px, 1.15vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 80% 120%;
+  transition: opacity 0.2s, scale 0.45s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.cx-hello[data-ready][data-fit="no"]:not([data-held]) .cx-grab b { opacity: 1; scale: 1; animation: cx-bob 2.2s ease-in-out infinite; }
+@keyframes cx-bob { 50% { translate: 0 -7px; } }
+
+/* ── what each team gets, one for each room ────────────────────────────── */
+.cx-gets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0 1.6vw; margin: 0; padding: 0; list-style: none; font-size: clamp(13px, 1.14vw, 26px); line-height: 1.24; }
+.cx-gets li { text-wrap: balance; }
+.cx-gets b { display: block; margin-bottom: 0.16em; color: var(--sun); font: 400 1.32em / 1.1 var(--show); transition: translate 0.35s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.cx-gets span { opacity: 0.86; transition: opacity 0.2s; }
+.cx-gets [data-on] b { translate: 0 -5px; }
+.cx-gets [data-on] span { opacity: 1; }
+
+/* ── and photographed, for a browser that cannot draw it ───────────────── */
+/* The camera shows at least 29.4 units across and 19.4 up, and this is 19.4 of them
+   high. Above it there is only more sky, and below it only more kerb. */
+.cx-night picture { --high: min(100cqh, 100cqw * 0.66); position: absolute; inset: 0; overflow: clip; container-type: size; }
+.cx-night picture::before { content: ""; position: absolute; inset: calc(50% + var(--high) / 2 - 1px) 0 0; background: color-mix(in srgb, var(--night) 36%, var(--ink)); }
+.cx-night img { position: absolute; left: 50%; top: 50%; width: auto; max-width: none; height: var(--high); translate: -50% -50%; }
+
+/* ── upright: the words, then the office, then him, then the six of them ── */
+@media (max-aspect-ratio: 1 / 1) {
+  .cx-hello { --head: min(10.4vw, 9svh); grid-template-rows: auto; padding-block: clamp(84px, 11svh, 150px) 34px; }
+  .cx-night { position: relative; inset: auto; order: 1; height: 152vw; margin-inline: calc(var(--pad) * -1); }
+  /* its place is always the same shape, and so is the picture */
+  .cx-night picture { --high: 100cqh; }
+  .cx-gets { order: 2; grid-template-columns: 1fr 1fr; gap: 18px 5vw; margin-top: 8px; font-size: clamp(15px, 2.2vw, 22px); }
+  .cx-ask-sub { font-size: clamp(16px, 2.7vw, 26px); }
+  .cx-grab b { font-size: clamp(14px, 2vw, 21px); }
+}
+/* a phone on its side has no room for all of it at once, so it is a little taller
+   than the screen and is scrolled */
+@media (max-height: 560px) and (min-aspect-ratio: 1 / 1) {
+  .cx-hello { --head: min(48px, 4.7vw); min-height: 560px; padding-block: 70px 14px; }
+  .cx-ask-sub { font-size: 15px; }
+  .cx-gets { font-size: 12px; }
+}

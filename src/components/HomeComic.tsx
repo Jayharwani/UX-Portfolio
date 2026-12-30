@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { turnPages } from "./comic/turn";
-import { Nav } from "./comic/Nav";
+import { Nav, toWork } from "./comic/Nav";
 import { Hero } from "./comic/Hero";
 import { Page } from "./comic/Page";
 import { Hello } from "./comic/Hello";
@@ -10,9 +10,11 @@ import { SwitchToy } from "./comic/toys/SwitchToy";
 import { SiftToy } from "./comic/toys/SiftToy";
 import { SnipToy } from "./comic/toys/SnipToy";
 import { PauseToy } from "./comic/toys/PauseToy";
+import { can3D } from "./comic/visit";
 import { ISSUES, type IssueKey } from "../data/issues";
 import "../styles/comic.css";
 import "../styles/comic-cover.css";
+import "../styles/comic-hello.css";
 
 /* --------------------------------------------------------------------------
    THE HOMEPAGE, AS A COMIC.
@@ -46,16 +48,22 @@ export function HomeComic() {
   }, []);
 
   const root = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => (root.current ? turnPages(root.current) : undefined), []);
+  /** Whether the cover has a scene, which is known before anything is drawn and
+   *  only ever changes to no. For somebody who asked for less motion it stands
+   *  still, and there is no ride to make room for */
+  const [deep, setDeep] = useState(can3D);
+  const flatten = useCallback(() => setDeep(false), []);
+  const ride = deep && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useLayoutEffect(() => (root.current ? turnPages(root.current) : undefined), [ride]);
 
   return (
-    <div className="cx" ref={root}>
-      <a className="cx-skip" href="#work">
+    <div className="cx" ref={root} data-ride={ride ? "" : undefined}>
+      <a className="cx-skip" href="#work" onClick={toWork}>
         Skip to the work
       </a>
       <Nav />
       <main>
-        <Hero />
+        <Hero deep={deep} onFlat={flatten} />
         <div id="work">
           <Page issue={HEALTHY}>
             <Panel say={HEALTHY.panels[0]} cut="right">

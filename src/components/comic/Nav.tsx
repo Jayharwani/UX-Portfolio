@@ -1,15 +1,16 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Film } from "./Film";
 import { upright } from "./frame";
-import { travel } from "./turn";
+import { rideLong } from "./porthole";
+import { skipRide } from "./turn";
 
-/** From the cover there is a ball to watch on the way. From anywhere else it is
- *  only a link. */
-const toWork = (e: MouseEvent) => {
-  if (window.scrollY > window.innerHeight) return;
+/** Nobody who has asked for the work has to sit through a ride first. From
+ *  anywhere below the cover it is only a link. */
+export const toWork = (e: MouseEvent) => {
+  if (!rideLong() || !skipRide(!e.detail)) return;
+  e.preventDefault();
   /* or Lenis hears it as well, and takes its own time */
   e.stopPropagation();
-  travel("work", 1.8, false);
 };
 
 /** Two places to go and the way back to the top. It tucks away while you are
@@ -27,7 +28,7 @@ export function Nav() {
     let last = window.scrollY;
     const on = () => {
       const y = window.scrollY;
-      setBare(y < window.innerHeight * 1.45);
+      setBare(y < (rideLong() ? rideLong() * 0.98 : window.innerHeight * 1.45));
       setTop(y < (upright() ? window.innerHeight * 0.085 : 40));
       /* a few pixels of grace, or a thumb resting on the glass flickers it */
       if (Math.abs(y - last) < 8) return;

@@ -1,9 +1,9 @@
-# The 3D cover
+# The 3D cover, the ride and the office
 
 The homepage opens on "Hi, I'm Jay.", and it is about the person and not the
 projects. Each letter is one thing Jay is and has something in it that says so.
-The full briefs are Jay's `HERO-JAY-BRIEF.md` and `JAY-CHARACTER-BRIEF.md`, which
-are not in this repo. It replaced a cover where each letter was a room about a project (`git log` before
+The full briefs are Jay's `HERO-JAY-BRIEF.md`, `JAY-CHARACTER-BRIEF.md` and
+`RIDE-AND-FOOTER-BRIEF.md`, which are not in this repo. It replaced a cover where each letter was a room about a project (`git log` before
 `c84aa63`). This file records what was built, where it departs from the brief,
 and what it measured.
 
@@ -37,9 +37,10 @@ is stretched. He belongs to the J, so whatever happens to that happens to him.
 4. Pointing at a letter plays its act once, to the end, and fills the page with
    its colour (`name.ts`, `stage.ts`). The ball, the "Scroll" button and "Work"
    all go down.
-5. The first 1.6 screens of scroll are the way down, `DOWN` in `motion.ts`. The
-   ball comes down three steps over "Enough / about / me" and is the full stop.
-   Then it lands on the lens, and the lilac it leaves is the first chapter's.
+5. The first three screens of scroll are the ride, `DOWN` in `motion.ts`. The ball
+   rolls off the shelf, down a chute and through a pipe, and along a shelf where
+   "Enough about me" stands up letter by letter. It is the full stop. Then a round
+   window opens in it, and the first chapter is behind it.
 6. In quiet moments after the intro the scene takes a cut-out picture of each
    chapter's toy (`photo.ts`). They fall into the chapters with the scroll and
    become the drawings there (`dropins.ts`).
@@ -50,16 +51,43 @@ software, on Save-Data, when the 3D is late, and if the graphics context is lost
 With reduced motion the 3D draws one settled frame and stops, and the hero is one
 screen tall.
 
+## The ride
+
+- **It has a top speed.** `roll.ts` follows the scroll like something with weight:
+  a flick of the wheel plays as about four seconds, a slow scroll is followed as it
+  is, and a link to the work leaves the ride out and opens in just over one.
+- **Everything is a place on one line.** `way.ts` has the line, and the ball, Pinch,
+  the camera and the letters all ask it. That is why it runs backwards exactly.
+- **The first chapter does not come up the screen.** It lies on the cover for the
+  last half of the ride and is cut to a circle that the scene places on the ball
+  once a frame (`porthole.ts`). It grows by ratio: by pixels it rushes and then
+  crawls.
+- **With reduced motion there is no ride**, and the first chapter follows the cover
+  as it always did.
+
+## The office
+
+An office at night with a hole in the shape of JAY., six dark rooms, and him on the
+street outside. Drag him, tap him, or press Enter: he goes in, the rooms light one
+after the other, the full stop rolls off the roof and drops into its place with
+Pinch left standing, and the words change. Pull him out and it all goes dark again.
+
+- The front is one slab with the letters cut out of it, and the letters are the same
+  shapes a little smaller, both made in `cut.worker.ts`.
+- Let go near enough and he goes in by himself; further away he falls back to the
+  street. A press while he is still arriving is remembered.
+- On a phone only a finger on him carries him. Anywhere else, and on him once he is
+  in, it scrolls the page.
+- The rooms and the six lines under them are the same six things: pointing at one
+  lights the other.
+- Upright is the same test as the cover's, `upright()` in `frame.ts`, and not the
+  21/20 of the brief, so that one page never has the two layouts at once.
+
 ## Where it departs from the prototype
 
 - **An act is always played to the end.** The prototype snapped back when the
   pointer left.
 - **The plane flies home again** rather than vanishing and starting over.
-- **The camera steps back at the end of the way down**, so the whole sentence is
-  on the screen once before the ball covers it.
-- **The g of "Enough" stands on its tail** like the letters beside it.
-- **The ball follows the scroll and has no smoothing of its own.** Lenis has
-  already done that, and twice is late.
 - **The greeting is a little further right** than the prototype has it, or he
   would be sitting with his hair in it.
 - **He turns over round his middle, and a little higher**, so that neither his hair
@@ -115,6 +143,15 @@ the landing and the catch.
 - **Everything is drawn once before it is shown**, and what is off screen is left
   out again afterwards.
 
+- **The first time a browser paints something, everything stops.** The first
+  chapter used to be painted while it lay just under the cover. Behind the window it
+  was painted as that opened, and the ball stood still for 1.2 seconds on a phone.
+  `coat.ts` now does it beforehand, a piece at a time. It has to be in the pose the
+  page really has then: small round window, frames tilted, and the strip leaning,
+  because each of those is painted another way.
+- **The dots in the frames had a mask.** They fade out under the frame's own colour
+  instead, which looks the same and took a third off the dearest piece.
+
 ## Every shape of screen
 
 The name stands between two things that are set in pixels: the row along the top
@@ -146,16 +183,21 @@ Snapdragon X laptop, headless Chrome on the real graphics card, production build
 
 | | |
 |---|---|
-| Download | 193 kB gzip with `three` and the worker, budget 195 |
+| Download | 193 kB gzip with `three` and the worker, budget 195. The office is 12 kB more, later |
 | At rest, laptop | 79 calls and 201k triangles, budget 180 and 240k |
-| The most on the way down | 107 calls and 227k triangles |
+| The most on the ride | 88 calls and 236k triangles |
+| The office | 108 calls and 229k triangles, 131k on a phone |
 | Ready after the page appears, never visited | 0.6 to 0.7 s |
 | Same, phone with the CPU slowed 4 times | 0.9 to 1.2 s |
-| Intro, at rest, pointing, all the way down and up | 57 to 60 fps |
+| Intro, at rest, pointing, the ride down and up, the office | 57 to 60 fps |
 | Same, phone with the CPU slowed 4 times | 56 to 60 fps |
 
 The times and frame rates are from before Jay was on it. The page with him and the
 live one without were then measured in turns, and there was nothing between them:
 58 to 60 fps on the slowed phone.
+
+Somebody who sets off before the cover has rested for three seconds can still see
+one pause as the window opens, once per browser: 0.4 s on this laptop and 1 s on the slowed phone. The site before
+this had the same pause, in several smaller parts.
 
 These are emulated phones. It has not been timed on a real one.

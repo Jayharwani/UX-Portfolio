@@ -6,9 +6,10 @@ Project instructions for Claude Code. Read this before touching anything.
 
 Since December 2026 the route `/` renders `HomeComic.tsx`: a comic with a blue
 crab called Pinch, a 3D cover, four project pages that slide over one another
-and a harbour at the end. The dark homepage before it (Resolve, and the ones
-before that) was deleted on 2026-12-29, with its stylesheets, scripts and briefs.
-It is in git history up to `b944303` and is not coming back.
+and a night office at the end that the visitor finishes. The dark homepage before
+it (Resolve, and the ones before that) was deleted on 2026-12-29, with its
+stylesheets, scripts and briefs. It is in git history up to `b944303` and is not
+coming back.
 
 What is particular to the comic:
 
@@ -25,11 +26,12 @@ What is particular to the comic:
 
 "Hi, I'm Jay.": J is a product designer, A is a coder, Y is a human, and the full
 stop is a ball that Pinch is holding still. It opens the page by dropping off the
-lens and ends the cover by landing back on it. Jay is a toy who writes the greeting
+lens, and ends the cover by rolling away: down a chute, through a pipe and along a
+shelf, where the first chapter opens out of it. Jay is a toy who writes the greeting
 with a pencil bigger than he is, vaults onto the hook of the J and catches it.
 
 - It is a separate chunk plus `three` and a worker, about 193 kB gzip together,
-  budget 195, and draws at most 227k triangles, budget 240k. The download is
+  budget 195, and draws at most 236k triangles, budget 240k. The download is
   nearly full: something has to come out before anything else goes in. `fetch.ts` asks for it alongside the homepage. **It has 2000 ms to
   be ready**; after that the visit gets `HeroStill.tsx`, and one is never swapped
   for the other while somebody is reading.
@@ -74,9 +76,20 @@ with a pencil bigger than he is, vaults onto the hook of the J and catches it.
 - **The first paint is lilac when the intro is coming and yellow when it is
   not**, painted by that script and by `App.tsx` before there is a stylesheet.
   The token check covers the two colours.
-- **The last thing on the cover is the lilac of the first chapter.** `--cover` is
-  1 from the moment the ball fills the lens. The chapter's top edge has no line.
-- **The toys in the chapters are photographs of the scene**, taken by `photo.ts`
+- **The way down is a ride and not a scroll.** The scroll says where the ball is
+  going and `roll.ts` how fast it gets there, so one hard flick is still four
+  seconds. `way.ts` is the shape of the run, `run.ts` what it is made of. Do not tie
+  the ball straight to the scroll.
+- **The first chapter is already there, on top of the cover, and is seen through a
+  round window** that is the ball (`src/components/comic/porthole.ts`). It is
+  hidden with `visibility` as well as cut away, or a keyboard could reach it. It
+  does not move, so nothing about it may go by where it is on the screen: use
+  `whenOpen()`.
+- **`coat.ts` paints that chapter once, unseen, while the cover rests.** Without it
+  the window stops for more than a second on its way open, the first time anybody
+  comes. If a new kind of thing goes into chapter 1, time the first ride of a new
+  browser profile again.
+- **The toys in the chapters are photographs of toys**, built in `toys.ts`, which is a chunk of its own, taken by `photo.ts`
   while nothing else is happening and dropped in by `dropins.ts`. No canvas
   `shadowBlur` or `filter`: the first use stops the page for a third of a second.
 - **Nothing off screen may start work on load.** The cover has 2000 ms and every
@@ -84,6 +97,24 @@ with a pencil bigger than he is, vaults onto the hook of the J and catches it.
 - The loop is on gsap's ticker, after Lenis, and off it whenever the hero is off
   screen or in a hidden tab. `.cx-surface` is what it watches: the stage itself
   is sticky and never leaves.
+
+### The office at the end, `src/office/`
+
+"There's a JAY-shaped hole in your team." Somebody drags him in, or taps him, and
+the lights come on. `docs/hero-3d.md` has the whole of it.
+
+- **It is a second canvas, and only one of the two ever draws.** The code is a chunk
+  of its own, asked for a screen and a half before it is needed, through
+  `openOffice()` in `mountHero.ts` so that it shares the cover's code.
+- **It is not opened in the middle of a scroll.** Making a canvas stops the page for
+  a fifth of a second, so `mountNight.ts` waits until the page is still.
+- **`plan.ts` has the measurements and the moments**, `carry.ts` how he moves,
+  `hand.ts` what somebody is doing to him. He is a real `<button>` that is kept on
+  top of him, so a keyboard can put him in and take him out.
+- **Its words are in `Hello.tsx` and `TEAMS` in `src/data/projects.ts`**, and are
+  Jay's. Do not add claims or numbers to them.
+- **Its fallback is two pictures with nothing behind them**, `night-wide.webp` and
+  `night-tall.webp`: `node scripts/stills.mjs night`.
 
 ## What this is
 

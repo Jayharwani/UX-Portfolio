@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import type { Room } from "../components/comic/frame";
-import { BALL, makeBall } from "./ball";
+import { BALL, homeOf, makeBall } from "./ball";
 import { makeDust } from "./dust";
-import { makeSentence } from "./enough";
 import { makeGuard } from "./guard";
 import { makeJay } from "./jay";
 import { setCoat } from "./kit";
@@ -10,13 +9,13 @@ import { makeLamps } from "./lamps";
 import { makeLens, middleOf, placesFor } from "./lens";
 import { DEPTH, KEYS, lettersFor, type Key } from "./letters";
 import type { Made } from "./make.worker";
-import { TIME, clamp01, lerp, near, type Now, type Pick } from "./motion";
+import { DOWN, TIME, clamp01, even, lerp, near, smooth, span, type Now, type Pick } from "./motion";
 import { makeName } from "./name";
-import { takePhoto, type Photo } from "./photo";
 import type { Fine } from "./props";
 import { NEAR, seatFor, written } from "./ride";
-import { makeStage } from "./stage";
-import { TOYS, type ToyOf } from "./toys";
+import { baseOf, makeRun } from "./run";
+import { edgeOf, makeStage } from "./stage";
+import { makeWay } from "./way";
 
 /** everything on the stage that does something when it is pressed */
 export type Thing = Pick | Spot;
@@ -47,9 +46,48 @@ export function createRenderer(canvas: HTMLCanvasElement) {
   /* asking after errors makes the browser stop and finish every shader there
      and then, which costs seconds at the worst possible moment */
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
-  setCoat(true);
   return renderer;
 }
+
+/** Compiled, uploaded and drawn once with everything in it, so that nothing is
+ *  left to do for the first time in the middle of something */
+export async function warm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, by: number) {
+  renderer.shadowMap.needsUpdate = true;
+  await renderer.compileAsync(scene, camera);
+  const before: [THREE.Object3D, boolean, boolean][] = [];
+  scene.traverse((o) => {
+    before.push([o, o.visible, o.frustumCulled]);
+    o.visible = true;
+    o.frustumCulled = false;
+  });
+  renderer.render(scene, camera);
+  for (const [o, visible, culled] of before) Object.assign(o, { visible, frustumCulled: culled });
+  /* the card does all that in its own time. Start before it has finished and the
+     intro stands still for a quarter of a second. That is worth waiting for only
+     while there is time: a stutter beats no 3D at all */
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  while (done && performance.now() < by && !gl.isContextLost() && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, 8));
+  gl.deleteSync(done);
+}
+/** everything the card was given for it */
+export function empty(scene: THREE.Scene) {
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    m.geometry?.dispose();
+    for (const each of [m.material ?? []].flat() as (THREE.Material & { map?: THREE.Texture })[]) {
+      each.map?.dispose();
+      each.dispose();
+    }
+    if (o instanceof THREE.Light) o.dispose();
+  });
+  scene.environment?.dispose();
+}
+
+/** When the gutter comes out of the wall. Upright the words are in front of it,
+ *  and have to have gone first */
+const OUT = { wide: [0.01, 0.065], tall: [0.026, 0.075] } as const;
 
 export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { width: number; height: number; room: Room; light: boolean; still: boolean }) {
   let { width, height } = size;
@@ -59,8 +97,10 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const q: Fine = (n) => (light ? Math.max(6, Math.round(n * 0.62)) : n);
 
   const scene = new THREE.Scene();
-  const stage = makeStage(scene, tall);
-  const lens = makeLens(tall, at);
+  const edge = edgeOf(tall);
+  const way = makeWay(tall, homeOf(tall, at), edge, BALL);
+  const stage = makeStage(scene, tall, baseOf(way));
+  const lens = makeLens(tall, at, way, edge);
   const { camera } = lens;
   const fit = (w: number, h: number, room: Room) => {
     [width, height] = [w, h];
@@ -72,15 +112,15 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const name = makeName(made, tall, at, stage, scene, q);
   const { letters } = name;
   const lamps = makeLamps(scene, tall, letters, name.walls, at, light ? 1024 : 2048);
-  const sentence = makeSentence(made.words, tall);
-  const ball = makeBall(tall, at, stage, lens, sentence.resting, q);
-  const guard = makeGuard(made.forms, tall, q);
+  const run = makeRun(way, tall, edge, BALL, made.words, q);
+  const ball = makeBall(tall, at, stage, lens, way, q);
+  const guard = makeGuard(made.forms, tall, way, edge, q);
   const dust = makeDust(q);
   const jay = makeJay(tall, q);
   letters.J.add(jay.group);
-  scene.add(...KEYS.map((k) => letters[k]), ...sentence.groups, ball.group, ball.foot, guard.group, dust.group);
+  scene.add(...KEYS.map((k) => letters[k]), run.group, ball.group, ball.foot, guard.group, dust.group);
 
-  const now: Now = { t: 0, dt: 0, intro: true, clock: 0, night: 0, wantNight: false, wrote: 0, wide: 0, pick: null, look: { x: 0, y: 0 }, dive: 0, trip: 0, still };
+  const now: Now = { t: 0, dt: 0, intro: true, clock: 0, night: 0, wantNight: false, wrote: 0, wide: 0, pick: null, look: { x: 0, y: 0 }, dive: 0, far: 0, leap: 0, trip: 0, still };
   /** straight to the finished picture */
   const skip = () => {
     if (now.intro) Object.assign(now, { intro: false, clock: 99 });
@@ -105,6 +145,24 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const did = { sit: false, catch: false };
   const [spot, gone] = [new THREE.Vector3(), new THREE.Vector3()];
   const power = { J: 1, A: 1, Y: 1 };
+  const [from, to] = OUT[tall ? "tall" : "wide"];
+  /** The round window that the first chapter is seen through, on the page and in
+   *  pixels, and how open it is. It is the ball, measured again every frame, and
+   *  then grown by a share of itself: so many pixels at a time would rush at
+   *  first and crawl at the end */
+  const hole = { x: 0, y: 0, r: 0, open: 0 };
+  /** how much taller that makes the ball, in units */
+  const openUp = (): number => {
+    hole.open = now.leap || span(now.dive, ...DOWN.open);
+    if (!hole.open) return 0;
+    const { x, y, z } = ball.group.position;
+    const [px, py] = toScreen(x, y, z);
+    const small = Math.abs(toScreen(x, y + BALL, z)[1] - py);
+    const full = Math.hypot(Math.max(px, width - px), Math.max(py, height - py)) + 12;
+    const much = (full / small) ** (hole.open * hole.open * (3 - 2 * hole.open));
+    Object.assign(hole, { x: px, y: py, r: small * much });
+    return (much - 1) * BALL;
+  };
   function step(t: number, delta: number) {
     now.t = t;
     now.dt = clamp01(delta * 30) / 30;
@@ -114,15 +172,16 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     }
     const want = +now.wantNight;
     now.night = Math.abs(now.night - want) < 0.002 ? want : near(now.night, want, 4.5, now.dt);
+    now.far = now.intro ? 0 : even(span(now.dive, DOWN.go, DOWN.done)) * way.long;
 
     const night = stage.step(now);
     name.rise(now);
     ball.step(now, name.high);
     name.step(now);
     lens.step(now);
-    ball.jump(now);
-    guard.step(now, ball.is);
-    sentence.step(now, ball.land);
+    if (run.step(now, Math.max(smooth(span(now.dive, from, to)), ball.is.tease * 0.16))) guard.cheer(2.6);
+    const lift = openUp();
+    guard.step(now, ball.is, hole.open, lift);
     dust.step(now, ball.is);
     greeting.copy(letters.J.position).add(above);
     /* and they go down with it when he lands on it */
@@ -160,10 +219,13 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
   const finger = tall ? 1.8 : 1;
   const lever = new THREE.Box3(new THREE.Vector3(-0.46 * finger, -0.82, -0.3), new THREE.Vector3(0.46 * finger, 0.82, 0.6));
   const round = new THREE.Sphere(new THREE.Vector3(), BALL);
-  let model: THREE.Group | null = null;
 
   return {
     now,
+    hole,
+    scene,
+    /** how finely round things are made here */
+    fine: q,
     tall,
     camera,
     step,
@@ -190,28 +252,6 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       renderer.shadowMap.needsUpdate = now.night < 1 || now.dive > 0;
       renderer.render(scene, camera);
     },
-    /** A cut-out of one of the chapters' toys. It is built the first time it is
-     *  asked for, photographed the second time and then thrown away: either of
-     *  them is most of a frame. */
-    photograph(k: ToyOf): Photo | null {
-      if (!model) {
-        model = new THREE.Group().add(...TOYS[k](q));
-        model.position.y = 1.2;
-        return null;
-      }
-      const toy = model;
-      model = null;
-      scene.add(toy);
-      /* the burger sets off nearest to you */
-      const photo = takePhoto(renderer, scene, [toy], k === "healthy" ? 900 : 640);
-      scene.remove(toy);
-      toy.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        if (k === "bumper") (o.material as THREE.MeshPhysicalMaterial).map?.dispose();
-      });
-      return photo;
-    },
     /** the switch and Pinch first: they are in front of what they are on */
     hit(from: THREE.Ray): Thing | null {
       if (meets(from, lever, name.lever) < Infinity) return "switch";
@@ -237,28 +277,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
     /** he throws the pencil up and catches it */
     play: jay.play,
     press: (k: Key) => name.press(k),
-    /** compiled, uploaded and drawn once with everything in it, so that
-     *  nothing is left to do for the first time half way through the intro */
-    async ready(by: number) {
-      renderer.shadowMap.needsUpdate = true;
-      await renderer.compileAsync(scene, camera);
-      const before: [THREE.Object3D, boolean, boolean][] = [];
-      scene.traverse((o) => {
-        before.push([o, o.visible, o.frustumCulled]);
-        o.visible = true;
-        o.frustumCulled = false;
-      });
-      renderer.render(scene, camera);
-      for (const [o, visible, culled] of before) Object.assign(o, { visible, frustumCulled: culled });
-      /* the card does all that in its own time. Start before it has finished
-         and the intro stands still for a quarter of a second. That is worth
-         waiting for only while there is time: a stutter beats no 3D at all */
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      while (done && performance.now() < by && !gl.isContextLost() && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((r) => setTimeout(r, 8));
-      gl.deleteSync(done);
-    },
+    ready: (by: number) => warm(renderer, scene, camera, by),
     /** one step down for a machine that is not keeping up */
     ease(level: number) {
       if (level === 2) {
@@ -269,18 +288,7 @@ export function createScene(renderer: THREE.WebGLRenderer, made: Made, size: { w
       if (level === 3) setCoat(false);
       if (level === 4) lamps.save();
     },
-    dispose() {
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        m.geometry?.dispose();
-        for (const each of [m.material ?? []].flat() as (THREE.Material & { map?: THREE.Texture })[]) {
-          each.map?.dispose();
-          each.dispose();
-        }
-        if (o instanceof THREE.Light) o.dispose();
-      });
-      scene.environment?.dispose();
-    },
+    dispose: () => empty(scene),
   };
 }
 

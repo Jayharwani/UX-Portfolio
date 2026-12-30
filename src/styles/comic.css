@@ -25,7 +25,6 @@
   --brown: #8a4b32;
   --glass: #c4f0ff;
   --sea: #2fbccb;
-  --sea-deep: #0f6f8a;
   --night: #1b2152;
 
   --line: 4px;
@@ -49,7 +48,7 @@
 .cx *::before,
 .cx *::after { box-sizing: border-box; }
 /* globals.css caps everything at its container, as a guard for the case
-   studies. Here the sea, the pier and the labels are wider on purpose. */
+   studies. Here some things are wider than the page on purpose. */
 .cx * { max-width: none; }
 .cx :where(h1, h2, p, dl, dd, figure) { margin: 0; }
 .cx :where(button) { font: inherit; color: inherit; }
@@ -182,7 +181,7 @@
 .cx-nav[data-bare] .cx-btn { border-color: transparent; background: transparent; box-shadow: none; font-size: 20px; }
 .cx-nav[data-bare] .cx-btn:first-child { margin-left: calc(-1 * (var(--in) + var(--line))); }
 .cx-nav[data-bare] nav .cx-btn:last-child { margin-left: 0; margin-right: calc(-1 * (var(--in) + var(--line))); }
-.cx-nav .cx-btn { white-space: nowrap; transition: transform 0.14s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s, border-color 0.2s; }
+.cx-nav .cx-btn { flex: none; white-space: nowrap; transition: transform 0.14s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s, border-color 0.2s; }
 @media (hover: hover) { .cx-nav[data-bare] .cx-btn:hover { background: var(--paper); border-color: var(--ink); transform: rotate(-3deg) scale(1.06); box-shadow: none; } }
 
 /* ══ the drawing kit ════════════════════════════════════════════════════ */
@@ -246,19 +245,6 @@
 .pc-snap .pc-finger { animation: pc-snap 0.46s linear; transform-origin: 0 -30px; }
 @keyframes pc-snap { 0%, 100% { transform: rotate(0); } 18%, 62% { transform: rotate(20deg); } 38%, 80% { transform: rotate(-34deg); } }
 
-
-/* ── the harbour ───────────────────────────────────────────────────────── */
-.cx-harbour { position: absolute; left: 50%; bottom: var(--sea-h); width: max(100%, 1080px); height: 46%; overflow: visible; translate: -50% 0; }
-/* no .cx-hello in front of these: the rows at either side are copies, and a copy
-   does not know what it is standing in */
-.hb { stroke: color-mix(in oklab, var(--ink) 80%, var(--night)); stroke-width: 3; stroke-linejoin: round; }
-.hb-a { fill: #333c86; }
-.hb-b { fill: #2b3377; }
-.hb-c { fill: #3b4595; }
-.hb-trim { fill: #4d58ab; }
-.hb-win, .hb-door { fill: var(--unlit); }
-.hb-lit { fill: var(--sun); }
-
 @keyframes cx-say { from { transform: scale(0.6) rotate(-6deg); opacity: 0; } }
 
 /* ── the film ──────────────────────────────────────────────────────────── */
@@ -296,6 +282,8 @@
 /* it belongs to the cover, and goes when the rest of the cover's words do */
 .cx-nav .cx-film { transition: opacity 0.2s, visibility 0.2s; }
 .cx-nav:not([data-top]) .cx-film { opacity: 0; visibility: hidden; }
+/* and once the others have boxes round them they need its room, on a phone */
+.cx-nav:not([data-bare]) .cx-film { display: none; }
 
 .cx-film-scrim {
   position: fixed;
@@ -393,20 +381,21 @@
 .cx-panel::before,
 .cx-panel::after { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: var(--shape); }
 .cx-panel::after { z-index: -1; translate: 8px 8px; }
-.cx-cell { position: absolute; inset: 5px; background: var(--paper); clip-path: var(--shape); }
+.cx-cell { --cell: var(--paper); position: absolute; inset: 5px; background: var(--cell); clip-path: var(--shape); }
 .cx-panel[data-cut="right"] { --br: var(--cut); }
 .cx-panel[data-cut="left"] { --tl: var(--cut); }
 .cx-panel[data-cut="both"] { --tl: var(--cut); --br: var(--cut); }
-.cx-panel[data-tone="sun"] .cx-cell { background: var(--sun); }
-.cx-panel[data-tone="sky"] .cx-cell { background: var(--glass); }
+.cx-panel[data-tone="sun"] .cx-cell { --cell: var(--sun); }
+.cx-panel[data-tone="sky"] .cx-cell { --cell: var(--glass); }
+/* the dots fade out because the frame's own colour is over them, and not by way of
+   a mask: that took nearly half a second to work out, the first time there was one */
 .cx-cell::after {
   content: "";
   position: absolute;
   z-index: 0;
   inset: 45% 0 0;
-  background: radial-gradient(circle, var(--ink) 2px, transparent 2.4px) 0 0 / 13px 13px;
-  mask-image: linear-gradient(transparent, #000);
-  opacity: 0.11;
+  --dot: color-mix(in srgb, var(--ink) 11%, transparent);
+  background: linear-gradient(var(--cell), transparent), radial-gradient(circle, var(--dot) 2px, transparent 2.4px) 0 0 / 13px 13px;
   pointer-events: none;
 }
 .cx-cell > * { z-index: 1; }
@@ -555,28 +544,6 @@
 .cx-pause[data-step="wait"] .cx-bubble::after { left: 74%; }
 .cx-pause-row { position: absolute; left: 6%; right: 10%; bottom: 6%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
-/* ══ after dark ═════════════════════════════════════════════════════════ */
-.cx-hello { --unlit: #1f2560; --flat: var(--night); --sea: var(--blue-deep); --sea-deep: #0f1430; color: var(--paper); text-align: center; }
-.cx-hello::before { content: ""; position: absolute; inset: 60px 0 46%; background: radial-gradient(circle at 12% 30%, var(--paper) 2px, transparent 2.6px), radial-gradient(circle at 67% 16%, var(--paper) 2.6px, transparent 3px), radial-gradient(circle at 31% 66%, var(--paper) 1.8px, transparent 2.4px), radial-gradient(circle at 88% 58%, var(--paper) 2.2px, transparent 2.8px), radial-gradient(circle at 48% 8%, var(--paper) 1.8px, transparent 2.4px); }
-/* coming up behind the roofs */
-.cx-moon { position: absolute; right: 13vw; top: 0; width: clamp(88px, 12vw, 190px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 66% 30%, var(--sun) 0 9%, transparent 9.6%), radial-gradient(circle at 38% 46%, var(--sun) 0 6%, transparent 6.6%), var(--sun-pale); }
-.cx-hello-copy { position: relative; z-index: 5; display: grid; justify-items: center; gap: 16px; padding: clamp(76px, 11svh, 150px) var(--pad) 0; }
-.cx-hello .cx-h2 { max-width: 9em; font-size: clamp(54px, min(8.6vw, 13svh), 180px); color: var(--sun); }
-.cx-hello-sub { font-size: clamp(20px, 1.7vw, 25px); font-weight: 600; }
-.cx-hello .cx-acts { justify-content: center; margin-top: 8px; color: var(--ink); }
-.cx-hello .cx-btn { --side: var(--red); }
-.cx-address { font-weight: 600; user-select: all; }
-.cx-hello :focus-visible { outline-color: var(--sun); }
-
-.cx-hello-scene { --sea-h: 24%; --boat: clamp(220px, min(24vw, 33svh), 440px); position: relative; height: clamp(270px, min(31vw, 37svh), 520px); margin-top: clamp(0px, 1vw, 20px); touch-action: pan-y; }
-
-.cx-credits { position: relative; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 44px; margin-top: -2px; padding: 18px var(--pad) 30px; background: var(--sea-deep); box-shadow: 0 0 0 100vmax var(--sea-deep); clip-path: inset(0 -100vmax -100vmax); text-align: left; }
-.cx-credits dt { color: var(--sun); font-size: 15px; font-weight: 700; letter-spacing: 0.06em; }
-.cx-credits dd { font-weight: 600; }
-
-/* four of them in a row, or two and two: never three and one left over */
-@media (max-width: 1280px) { .cx-credits { display: grid; grid-template-columns: repeat(2, max-content); } }
-
 /* a title that breaks in two pushes the buttons off a laptop screen */
 @media (min-width: 901px) { .cx-page .cx-h2 { white-space: nowrap; } }
 @media (min-width: 901px) and (max-width: 1240px) {
@@ -621,7 +588,6 @@
   .cx-burst b { font-size: 29px; }
   .cx-burst span { font-size: 17px; }
   .cx-phone-solo { left: 24%; width: 52%; top: 32%; }
-  .cx-credits { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
 }
 
 @media (max-width: 640px), (max-height: 480px) {
@@ -640,14 +606,11 @@
   .cx-film { margin-right: 8px; }
   /* the longest name still has its margin */
   .cx-page .cx-h2 { font-size: 12.8vw; }
-  .cx-hello .cx-h2 { font-size: 14.2vw; }
-  .cx-credits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 340px) {
   .cx-nav, .cx-nav nav { gap: 4px; }
   .cx-nav .cx-btn, .cx-nav[data-bare] .cx-btn { --in: 7px; font-size: clamp(14px, 5vw, 16px); }
   .cx-nav .cx-film { width: 44px; margin-right: 6px; }
-  .cx-credits { column-gap: 14px; font-size: 15px; }
   .cx-note b { font-size: 15vw; }
   .cx-tags { gap: 12px; }
   .cx-tag { width: 29vw; }
@@ -682,7 +645,6 @@
   .cx .cx-shell { max-width: calc(var(--u) * 74); }
   .cx-page-head > :first-child { padding-left: calc(var(--u) * 5.1); }
   .cx-no { width: calc(var(--u) * 3.9); font-size: calc(var(--u) * 2.2); }
-  .cx-hello-sub { font-size: calc(var(--u) * 1.35); }
   .cx-tag { width: calc(var(--u) * 7.2); }
   .cx-tag b { font-size: calc(var(--u) * 1.45); }
   .cx .cx-snipper { width: calc(var(--u) * 9); margin-left: calc(var(--u) * -4.5); }
@@ -693,7 +655,6 @@
   .cx-note { font-size: calc(var(--u) * 1.15); }
   .cx-note b { font-size: calc(var(--u) * 5); }
   .cx-toggle { width: calc(var(--u) * 8.6); }
-  .cx-credits dt { font-size: calc(var(--u) * 0.85); }
 }
 
 @media (prefers-reduced-motion: reduce) {

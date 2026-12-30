@@ -2,6 +2,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { ACTS } from "./acts";
+import { measureRide, restHole, rideLong, setHole, whenOpen } from "./porthole";
 
 /* --------------------------------------------------------------------------
    TURNING THE PAGES.
@@ -11,6 +12,9 @@ import { ACTS } from "./acts";
    drops into place; once it has landed, its first drawing acts itself out.
    All of it is tied to the scroll position rather than set off by it, so
    scrolling up takes it apart in exactly the order it was put together.
+
+   The first page is the odd one out. It does not come up the screen: the ball
+   opens and there it is, so its entrance goes by the window in porthole.ts.
 
    On top of that sits one spring, fed by how fast the page is moving. It bends
    the leading edge of the arriving page and shears the frames, and because it
@@ -24,17 +28,49 @@ import { ACTS } from "./acts";
 const clamp = gsap.utils.clamp;
 let scroller: Lenis | null = null;
 
-/** Down to somewhere on the page, slowly at both ends, in this many seconds. */
-export function travel(id: string, seconds: number, focus: boolean) {
-  const to = document.getElementById(id);
-  if (!to) return;
+const slow = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+/** and slower, with no hurry in the middle either */
+const slower = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
+
+/** Down to the work, slowly at both ends, in this many seconds. Whoever touches
+ *  anything on the way has it back at once. */
+export function travel(seconds: number, focus: boolean) {
+  const to = document.getElementById("work")!;
   /* a keyboard carries on from where it has just been sent */
   const there = () => void (focus && to.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true }));
   if (!scroller) {
     to.scrollIntoView();
     return there();
   }
-  scroller.scrollTo(to, { duration: seconds, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2), onComplete: there });
+  const stop = () => scroller?.scrollTo(window.scrollY, { immediate: true });
+  const take = new AbortController();
+  for (const type of ["keydown", "touchstart"]) window.addEventListener(type, stop, { once: true, passive: true, signal: take.signal });
+  scroller.scrollTo(to, {
+    duration: seconds,
+    easing: rideLong() ? slower : slow,
+    onComplete: () => {
+      take.abort();
+      there();
+    },
+  });
+}
+
+/** what the ball does when somebody would rather not watch it */
+let leap: (() => void) | null = null;
+export const onLeap = (go: typeof leap) => void (leap = go);
+/** Straight to the work, for a link: the first page opens out of the ball where
+ *  it stands. True if there was a ride to skip */
+export function skipRide(focus: boolean): boolean {
+  if (!scroller || window.scrollY > rideLong() - 2) return false;
+  leap?.();
+  scroller.scrollTo("#work", { immediate: true });
+  if (!focus) return true;
+  const stop = whenOpen((open) => {
+    if (!open) return;
+    document.querySelector<HTMLElement>("#work h2")!.focus({ preventScroll: true });
+    window.setTimeout(() => stop());
+  });
+  return true;
 }
 
 export function turnPages(root: HTMLElement): () => void {
@@ -49,16 +85,20 @@ export function turnPages(root: HTMLElement): () => void {
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
 
+  const unset = setHole(root);
   const turns = [...root.querySelectorAll<HTMLElement>(".cx-turn")];
   const cards = turns.map((t) => t.querySelector<HTMLElement>(".cx-card")!);
   /* where each page starts, measured when that can change and never while
      scrolling: asking the browser mid-frame makes it lay the page out again */
   let starts: number[] = [];
+  /** how long the first one lies there before it is needed: half the ride */
+  const wait = (i: number) => (i ? 0 : rideLong() / 2);
   let spans: number[] = [];
   const tall = new ResizeObserver(() => {
     cards.forEach((c, i) => turns[i].style.setProperty("--tall", `${c.offsetHeight}px`));
-    starts = turns.map((turn) => turn.getBoundingClientRect().top + window.scrollY);
-    spans = turns.map((turn) => turn.offsetHeight);
+    measureRide(root);
+    starts = turns.map((turn, i) => turn.getBoundingClientRect().top + window.scrollY + wait(i));
+    spans = turns.map((turn, i) => turn.offsetHeight - wait(i));
     ScrollTrigger.refresh();
   });
   cards.forEach((c) => tall.observe(c));
@@ -69,10 +109,15 @@ export function turnPages(root: HTMLElement): () => void {
   const mm = gsap.matchMedia(root);
   mm.add({ row: "(min-width: 901px)", column: "(max-width: 900px)" }, (ctx) => {
     const { row } = ctx.conditions as { row: boolean };
+    const stops: (() => void)[] = [];
     turns.forEach((turn, i) => {
       const key = turn.dataset.key ?? "";
-      if (key !== "hello") arrive(turn, row);
-      ACTS[key]?.(turn, row);
+      const late = i || !rideLong() ? null : () => wait(0);
+      if (key !== "hello") {
+        const opening = arrive(turn, row, late);
+        if (late) stops.push(whenOpen((open) => opening.forEach((t) => t.progress(clamp(0, 1, (open - 0.3) / 0.55)))));
+      }
+      ACTS[key]?.(turn, row, late);
       const under = cards[i - 1];
       if (!under) return;
       gsap.to(under, {
@@ -84,6 +129,7 @@ export function turnPages(root: HTMLElement): () => void {
         scrollTrigger: { trigger: turn, start: "top bottom", end: "top top", scrub: true },
       });
     });
+    return () => stops.forEach((stop) => stop());
   });
 
   /* the wobble */
@@ -94,6 +140,7 @@ export function turnPages(root: HTMLElement): () => void {
   let pull = 0;
   let rushing = false;
   const wobble = (_: number, delta: number) => {
+    restHole();
     const dt = Math.min(delta / 1000, 1 / 30);
     /* read before anything is written, or the browser has to lay the page out to answer */
     const view = window.innerHeight;
@@ -108,7 +155,8 @@ export function turnPages(root: HTMLElement): () => void {
          been measured yet, and is nowhere, is left alone as well */
       if (!(top <= view + 80 && top >= -spans[i])) return;
       if (!quiet) lean[i]?.(clamp(-3.4, 3.4, bend * 0.07));
-      if (top < -80) return;
+      /* and the first one has no edge to bend, if it did not come up the screen */
+      if (top < -80 || (!i && rideLong())) return;
       /* bows on the way up the screen, flat by the time it lands */
       const p = clamp(0, 1, top / view);
       const arch = Math.sin(p * Math.PI) * 46 + bend * 1.5 * Math.min(1, p * 5);
@@ -129,7 +177,7 @@ export function turnPages(root: HTMLElement): () => void {
     if (el.closest(".cx-stage") && window.scrollY > 40) lenis.scrollTo(0, { duration: 0.5 });
     const i = cards.findIndex((c) => c.contains(el));
     if (i < 0) return;
-    const top = turns[i].offsetTop;
+    const top = turns[i].offsetTop + wait(i);
     const most = top + Math.max(0, cards[i].offsetHeight - window.innerHeight);
     if (window.scrollY > most + 60 || window.scrollY < top - 60) lenis.scrollTo(Math.min(most, top + Math.max(0, el.offsetTop - window.innerHeight * 0.6)), { duration: 0.5 });
   };
@@ -147,17 +195,20 @@ export function turnPages(root: HTMLElement): () => void {
     gsap.ticker.remove(raf);
     tall.disconnect();
     mm.revert();
+    unset();
     lenis.destroy();
     scroller = null;
   };
 }
 
-/** title, number, frames and buttons, as the page comes up the screen */
-function arrive(turn: HTMLElement, row: boolean) {
+/** Title, number, frames and buttons, as the page comes up the screen. With
+ *  `late` it does not, and what this returns is for somebody else to play. `late`
+ *  is how much further on everything below the first screen of it is */
+function arrive(turn: HTMLElement, row: boolean, late: (() => number) | null): gsap.core.Animation[] {
   const q = gsap.utils.selector(turn);
   const title = { trigger: turn, start: row ? "top 88%" : "top 80%", end: row ? "top 12%" : "top 22%", scrub: 0.5 };
-  gsap
-    .timeline({ scrollTrigger: title })
+  const head = gsap
+    .timeline(late ? { paused: true } : { scrollTrigger: title })
     .from(q(".cx-no"), { xPercent: -260, rotate: -540, duration: 0.6, ease: "power2.out" }, 0)
     .from(q(".cx-h2 .cx-l"), { yPercent: 190, rotate: (i: number) => (i % 2 ? 38 : -38), opacity: 0, duration: 0.5, ease: "back.out(2)", stagger: 0.05 }, 0.05)
     .from(q(".cx-head-say > *"), { x: 160, opacity: 0, duration: 0.5, ease: "power3.out", stagger: 0.12 }, 0.35);
@@ -169,17 +220,21 @@ function arrive(turn: HTMLElement, row: boolean) {
     { x: "62vw", y: 60, rotate: 20 },
   ];
   if (row) {
-    gsap
-      .timeline({ scrollTrigger: { trigger: turn, start: "top 74%", end: "top top", scrub: 0.55 } })
+    const strip = gsap
+      .timeline(late ? { paused: true } : { scrollTrigger: { trigger: turn, start: "top 74%", end: "top top", scrub: 0.55 } })
       .from(frames[0], { ...thrown[0], duration: 0.7, ease: "back.out(1.1)" }, 0)
       .from(frames[2], { ...thrown[2], duration: 0.7, ease: "back.out(1.1)" }, 0.1)
       .from(frames[1], { ...thrown[1], duration: 0.7, ease: "back.out(1.4)" }, 0.24)
       /* the row and not the buttons: a button has its own transition on
          transform, and two owners of one property is one too many */
       .from(q(".cx-acts"), { y: 170, duration: 0.4, ease: "back.out(1.8)" }, 0.6);
-    return;
+    return [head, strip];
   }
-  frames.forEach((frame, i) => {
-    gsap.from(frame, { xPercent: i % 2 ? 70 : -70, rotate: i % 2 ? 13 : -13, y: 70, ease: "back.out(1.2)", scrollTrigger: { trigger: frame.parentElement, start: () => `top+=${frame.offsetTop} 98%`, end: () => `top+=${frame.offsetTop} 58%`, scrub: 0.5 } });
+  const each = frames.map((frame, i) => {
+    /* the first is there as soon as the window is */
+    const mine = late && !i;
+    const down = () => frame.offsetTop + (late?.() ?? 0);
+    return gsap.from(frame, { xPercent: i % 2 ? 70 : -70, rotate: i % 2 ? 13 : -13, y: 70, ease: "back.out(1.2)", ...(mine ? { paused: true } : { scrollTrigger: { trigger: frame.parentElement, start: () => `top+=${down()} 98%`, end: () => `top+=${down()} 58%`, scrub: 0.5 } }) });
   });
+  return [head, each[0]];
 }

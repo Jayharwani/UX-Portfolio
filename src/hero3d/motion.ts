@@ -28,15 +28,29 @@ export const TIME = {
   end: 6.1,
 } as const;
 
-/** The way down, as a share of the scroll it takes: off the stage, onto each of
- *  the three words, long enough to read them, and onto the lens. */
-export const DOWN = { go: 0.07, words: [0.26, 0.45, 0.63], hold: 0.7, lens: 0.93 } as const;
+/** The way down, as a share of the scroll it takes: when the ball sets off, when
+ *  it drops into its socket, and from when to when it opens into the first
+ *  chapter. */
+export const DOWN = { go: 0.015, done: 0.77, open: [0.8, 0.995] } as const;
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** how far t has got from a to b, 0 to 1 */
 export const span = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 export const smooth = (x: number) => x * x * x * (x * (x * 6 - 15) + 10);
+/** from nothing to its own size, a little too far, and back */
+export const pop = (u: number) => (u <= 0 ? 0 : 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2);
+/** 0 to 1 at one speed, with a soft start and a long soft stop. Read from a table */
+const EVEN = Array.from({ length: 401 }, () => 0);
+for (let i = 1; i <= 400; i++) {
+  const u = (i - 0.5) / 400;
+  EVEN[i] = EVEN[i - 1] + smooth(span(u, 0, 0.16)) * (1 - smooth(span(u, 0.6, 1)));
+}
+export const even = (u: number) => {
+  const x = clamp01(u) * 400;
+  const i = Math.min(399, Math.floor(x));
+  return lerp(EVEN[i], EVEN[i + 1], x - i) / EVEN[400];
+};
 /** some of the way from here to there, the same at any frame rate */
 export const near = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
 /** 0 to 1, a good deal too far and back again, the way things arrive in cartoons */
@@ -96,8 +110,13 @@ export interface Now {
   pick: Pick | null;
   /** where the pointer is, -1 to 1, eased */
   look: { x: number; y: number };
-  /** how far down the hero the reader has scrolled, 0 to 1 */
+  /** how far down the hero the reader is, 0 to 1, and how far the ball has rolled
+   *  by then, in units */
   dive: number;
+  far: number;
+  /** 0 to 1: the first chapter is opening straight out of the ball, where it
+   *  stands, for somebody who has asked for the work */
+  leap: number;
   /** how much of the trip the plane has flown */
   trip: number;
   /** somebody asked for less motion: one still picture, and no acting */

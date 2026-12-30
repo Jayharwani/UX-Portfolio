@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Bubble } from "../components/comic/Bubble";
+import { coat } from "../components/comic/coat";
 import { dropIn } from "../components/comic/dropins";
+import { noHole, rideLong, throughHole } from "../components/comic/porthole";
 import { useSpeech } from "../components/comic/speech";
+import { onLeap } from "../components/comic/turn";
 import { introPlayed, pressed } from "../components/comic/visit";
 import { fetchHero, isLight } from "./fetch";
 import type { MountedHero } from "./mountHero";
@@ -21,7 +24,7 @@ const READY_BY = 2000;
 const SPOTS = ["jay", "switch", "pinch"] as const;
 
 interface Props {
-  /** scrolls out of sight as the ball hits the lens, and the loop can stop */
+  /** scrolls out of sight when the ride is over, and the loop can stop */
   surface: RefObject<HTMLDivElement | null>;
   stage: RefObject<HTMLDivElement | null>;
   intro: boolean;
@@ -49,6 +52,8 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
     const toys: (() => void)[] = [];
     const tidy = () => {
       hero?.dispose();
+      noHole();
+      onLeap(null);
       for (const remove of toys.splice(0)) remove();
     };
     const fail = () => {
@@ -75,11 +80,14 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
         light: isLight(),
         by,
         intro: () => intro && !turns && !pressed(),
+        travel: rideLong,
+        onHole: throughHole,
         onFilm: (flying) => onAct(flying ? "film" : "ready"),
         onNight,
         onGo,
         onMoment: say,
         onPhoto: (key, photo) => toys.push(dropIn(key, photo)),
+        onCalm: coat,
         onTurn: () => {
           setUp(false);
           setTurns(turns + 1);
@@ -91,6 +99,7 @@ export function Hero3D({ surface, stage, intro, night, onAct, onNight, onGo, onF
       window.clearTimeout(never);
       if (intro) introPlayed();
       setUp(true);
+      onLeap(hero.leap);
       hero.start();
     };
     mount().catch(fail);

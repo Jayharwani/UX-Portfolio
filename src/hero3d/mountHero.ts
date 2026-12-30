@@ -1,13 +1,15 @@
 import { frame, roomOn, upright } from "../components/comic/frame";
 import { gsap } from "gsap";
 import type { WebGLRenderer } from "three";
+import { setCoat } from "./kit";
 import type { Made } from "./make.worker";
-import { DOWN, TIME, clamp01, near, span, type Pick } from "./motion";
+import { TIME, clamp01, near, span, type Pick } from "./motion";
 import { keepPace } from "./pace";
 import type { Photo } from "./photo";
 import { watchPointer } from "./pointer";
+import { makeRoll } from "./roll";
 import { createRenderer, createScene, type HeroScene, type Spot, type Thing } from "./scene";
-import { TOYS, type ToyOf } from "./toys";
+import type { Studio, ToyOf } from "./toys";
 
 /* --------------------------------------------------------------------------
    PUTTING THE HERO ON THE PAGE.
@@ -27,7 +29,8 @@ interface Options {
   /** hears the pointer, and carries what the stylesheet needs: --cover is the
    *  flat colour over all of it, and --gone how far the words have faded */
   stage: HTMLElement;
-  /** scrolls out of sight at exactly the point the ball is on the lens */
+  /** as long as the whole way down: once it is out of sight there is nothing left
+   *  to draw */
   surface: HTMLElement;
   /** pinned above the J */
   hello: HTMLElement;
@@ -45,29 +48,35 @@ interface Options {
   intro(): boolean;
   onFilm(flying: boolean): void;
   onNight(night: boolean): void;
+  /** how many pixels of scroll the whole way down takes */
+  travel(): number;
+  /** where the first chapter is showing, whenever that changes */
+  onHole(hole: HeroScene["hole"]): void;
   /** the ball has been pushed: down we go */
   onGo(): void;
   onMoment(m: Moment): void;
   /** each of the chapters' toys, once, soon after the intro */
   onPhoto(k: ToyOf, photo: Photo): void;
+  /** nothing is going on: true if the page had something of its own to do */
+  onCalm(): boolean;
   /** the screen has been turned round, and this is the other one's scene */
   onTurn(): void;
   onLost(): void;
 }
 
 const CAP = 1.75;
-/** how many screens of scroll the way down takes */
-const SCREENS = 1.6;
 /** The words are off the stage before the ball is. Upright they are all there
  *  until this far down, and then they go by themselves: a thumb nudges a page all
  *  the time, and half faded words only look broken. */
-const FADED = 0.07;
-const NUDGE = 0.053;
+const FADED = 0.05;
+const NUDGE = 0.028;
+/** how long the first chapter takes to open for somebody who asked for the work */
+const LEAP = 1.15;
 /** a letter that was tapped lets go by itself, after this long */
 const TAPPED = 2.6;
 const SKIPS = ["click", "keydown", "wheel", "touchmove"] as const;
 
-export async function mountHero({ host, stage, surface, hello, spots, signs, far, made, light, by, intro, onFilm, onNight, onGo, onMoment, onPhoto, onTurn, onLost }: Options) {
+export async function mountHero({ host, stage, surface, hello, spots, signs, far, made, light, by, intro, travel, onHole, onFilm, onNight, onGo, onMoment, onPhoto, onCalm, onTurn, onLost }: Options) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -79,6 +88,7 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   let hero: HeroScene;
   try {
     renderer = createRenderer(canvas);
+    setCoat(true);
     renderer.setPixelRatio(Math.min(devicePixelRatio, CAP));
     hero = createScene(renderer, made, { width: wide, height: high, room, light, still });
   } catch (e) {
@@ -93,6 +103,9 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   let dark: boolean | null = null;
   let gone = -1;
   let cover = -1;
+  let open = -1;
+  /** seconds since somebody asked for the work */
+  let leapt = -1;
   let wrote = -1;
   let shown = "";
   const trip = Number(far.dataset.to);
@@ -105,10 +118,25 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   let watched = false;
   /** was it, last frame? A skip lands between two of them */
   let playing = false;
-  /** the chapters' toys that have not had their picture taken, and when to take
-   *  the next step of that: only while nothing else is going on */
-  const shy = still ? [] : (Object.keys(TOYS) as ToyOf[]);
+  /** Where the chapters' toys have their pictures taken, and when to take the next
+   *  step of that: only while nothing else is going on, and not sent for until
+   *  the first time that is so */
+  let studio: Studio | "sent for" | null = null;
   let calm = 0;
+  /** returns how many seconds to leave it for */
+  const develop = () => {
+    if (!studio) {
+      studio = "sent for";
+      import("./toys").then(
+        ({ openStudio }) => void (over || (studio = openStudio(renderer, hero.scene, hero.fine))),
+        () => {},
+      );
+    }
+    if (onCalm()) return 0.1;
+    const cut = studio !== "sent for" && studio();
+    if (cut) onPhoto(cut.key, cut.photo);
+    return 0.2;
+  };
   const pace = keepPace((level) => {
     if (level > 1) return hero.ease(level);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
@@ -157,17 +185,21 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
       stage.style.setProperty("--gone", (gone = faded).toFixed(4));
       stage.toggleAttribute("data-gone", gone === 1);
     }
-    /* the ball is as big as the screen at both ends, and what is over it then
-       is the exact colour of the first chapter */
-    const over = now.intro ? 1 - span(now.clock, 0.02, 0.16) : span(now.dive, DOWN.lens - 0.003, DOWN.lens + 0.015);
+    /* the ball fills the screen to begin with, and what is over it then is its
+       exact colour */
+    const over = now.intro ? 1 - span(now.clock, 0.02, 0.16) : 0;
     if (over !== cover) stage.style.setProperty("--cover", (cover = over).toFixed(3));
     if (now.wrote !== wrote) hello.style.setProperty("--wrote", (wrote = now.wrote).toFixed(3));
     const km = Math.round(now.trip * trip).toLocaleString("en-US");
     if (km !== shown) count.data = shown = km;
+    /* it moves for as long as it is neither shut nor all the way open */
+    const { hole } = hero;
+    if (hole.open !== open || (open > 0 && open < 1)) onHole(hole);
+    open = hole.open;
   };
   const draw = (dt: number) => {
     hero.step(t, dt);
-    if (hero.now.dive < 0.25) place();
+    if (hero.now.dive < 0.1) place();
     tell();
     hero.render();
   };
@@ -224,26 +256,37 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   };
 
   /* ── the loop ── */
-  /** The scroll is already smoothed, by Lenis or by the finger. Smoothing it
-   *  again here would leave the ball behind the page it is on. */
-  const depth = () => clamp01(window.scrollY / (high * SCREENS));
+  const goal = () => (still ? 0 : clamp01(window.scrollY / travel()));
+  const roll = makeRoll(goal());
+  hero.now.dive = roll.at;
   const tick = (_: number, delta: number) => {
     const { now } = hero;
     const dt = clamp01((delta / 1000) * 30) / 30;
     t += dt;
-    const down = depth();
-    if (down > 0.004) hero.skip();
-    now.dive = down;
+    const to = goal();
+    if (to > 0.004) hero.skip();
+    /* in real time: a slow machine shows fewer frames, not a slower ride */
+    const real = Math.min(0.12, delta / 1000);
+    if (leapt >= 0) {
+      leapt += real;
+      now.leap = Math.min(1, leapt / LEAP);
+      if (now.leap === 1) {
+        [now.leap, leapt] = [0, -1];
+        roll.jump(1);
+      }
+    } else roll.step(to, window.scrollY > travel() * 1.02, real);
+    const been = now.dive;
+    const down = (now.dive = leapt >= 0 ? 0 : roll.at);
+    /* the first chapter is over all of it, and nobody would see it */
+    if (down === 1 && been === 1 && open === 1) return;
     pointer?.follow(!playing && !down);
-    if (down || (letGo && t > letGo)) {
+    if (to || (letGo && t > letGo)) {
       letGo = 0;
       pick(null);
     }
-    if (now.intro || now.pick || down || now.night > 0.01) calm = t + 0.4;
-    else if (shy.length && t > calm) {
-      calm = t + 0.2;
-      const photo = hero.photograph(shy[0]);
-      if (photo) onPhoto(shy.shift()!, photo);
+    if (now.intro || now.pick || to || down || now.night > 0.01) calm = t + 0.4;
+    else if (t > calm) {
+      calm = t + develop();
     }
     now.look.x = near(now.look.x, down ? 0 : (pointer?.look.x ?? 0), 3.7, dt);
     now.look.y = near(now.look.y, down ? 0 : (pointer?.look.y ?? 0), 3.7, dt);
@@ -261,7 +304,9 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     if (go) return void gsap.ticker.add(tick);
     gsap.ticker.remove(tick);
     /* whatever is left on screen is what the page is standing on now */
-    hero.now.dive = depth();
+    [hero.now.leap, leapt] = [0, -1];
+    roll.jump(goal());
+    hero.now.dive = roll.at;
     draw(0);
   };
 
@@ -325,6 +370,15 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
   });
 
   return {
+    /** Straight to the work. The first chapter opens out of the ball where it
+     *  stands, or if that is on its way already it hurries up. The page has to be
+     *  sent there in the same breath */
+    leap() {
+      if (still) return;
+      hero.skip();
+      if (roll.at > 0.05) roll.hurry();
+      else leapt = 0;
+    },
     start() {
       canvas.addEventListener("webglcontextlost", lost);
       pointer = watchPointer({ stage, canvas, still, scene: () => hero, onPick: pick, onUse: use, onMeet: () => hero.play() });
@@ -340,4 +394,8 @@ export async function mountHero({ host, stage, surface, hello, spots, signs, far
     dispose,
   };
 }
+/** The other end of the page, made of the same toys. Sent for from here, so that it
+ *  arrives without another copy of any of this, and the cover does not have to
+ *  come in two pieces. */
+export const openOffice = () => import("../office/mountNight");
 export type MountedHero = Awaited<ReturnType<typeof mountHero>>;

@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { leaf, plate, puck, roundBox, turned } from "./forms";
-import { Pile, TOKENS as T, put, solid, stand, toy } from "./kit";
+import { puck, roundBox, smoothed, turned } from "./forms";
+import { Pile, TOKENS as T, put, solid, stand, toy, type Solid } from "./kit";
 import { clay, gloss, mix } from "./paint";
+import { takePhoto, type Photo } from "./photo";
 import { ball, type Fine } from "./props";
 import { BUY } from "./words";
 
@@ -9,10 +10,60 @@ import { BUY } from "./words";
    THE TOYS THAT FALL INTO THE CHAPTERS, one for each project.
 
    They are never on the stage. Each is built for as long as it takes to have
-   its picture taken, so what is here is how it looks in the picture.
+   its picture taken, so what is here is how it looks in the picture. None of it
+   is in the download that the cover waits for: it is sent for once the intro is
+   over and nothing is moving.
    -------------------------------------------------------------------------- */
 
 const { PI } = Math;
+
+/** a flat plate with round corners, facing you: the printing on the banknote */
+function plate(w: number, h: number, d: number, r: number): Solid {
+  const ring: number[][] = [];
+  for (const [sx, sy, from] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]])
+    for (let i = 0; i <= 6; i++) {
+      const a = ((from + i / 6) * Math.PI) / 2;
+      ring.push([sx * (w / 2 - r) + Math.cos(a) * r, sy * (h / 2 - r) + Math.sin(a) * r, Math.cos(a), Math.sin(a)]);
+    }
+  const n = ring.length;
+  const position = [0, 0, d, ...ring.flatMap(([x, y]) => [x, y, d]), ...ring.flatMap(([x, y]) => [x, y, d]), ...ring.flatMap(([x, y]) => [x, y, 0])];
+  const normal = [...Array.from({ length: n + 1 }, () => [0, 0, 1]).flat(), ...ring.flatMap(([, , x, y]) => [x, y, 0]), ...ring.flatMap(([, , x, y]) => [x, y, 0])];
+  const index = ring.flatMap((_, i) => {
+    const j = (i + 1) % n;
+    const [a, b, c, e] = [1 + n + i, 1 + n + j, 1 + n * 2 + i, 1 + n * 2 + j];
+    return [0, 1 + i, 1 + j, a, c, b, b, c, e];
+  });
+  return { position, normal, index };
+}
+
+/** a leaf of lettuce: a disc whose edge goes up and down, seen from both sides */
+function leaf(around: number): Solid {
+  const position: number[] = [];
+  const index: number[] = [];
+  const rings = [[0.3, 0], [0.62, 0.25], [0.79, 0.65], [0.89, 1]];
+  for (let i = 0; i <= around; i++) {
+    const a = (i / around) * Math.PI * 2;
+    for (const [r, k] of rings) {
+      const out = r + 0.03 * k * Math.sin(a * 5);
+      position.push(Math.cos(a) * out, Math.sin(a * 11) * 0.075 * k * k - 0.05 * k, Math.sin(a) * out);
+    }
+  }
+  const k = rings.length;
+  for (let i = 0; i < around; i++)
+    for (let j = 0; j < k - 1; j++) {
+      const q = i * k + j;
+      index.push(q, q + 1, q + k, q + 1, q + k + 1, q + k);
+    }
+  const normal = Array.from(smoothed(position, index).normal);
+  /* the seam: both ends of the ring face the same way */
+  for (let j = 0; j < k * 3; j++) normal[around * k * 3 + j] = normal[j] = (normal[j] + normal[around * k * 3 + j]) / 2;
+  const points = position.length / 3;
+  return {
+    position: [...position, ...position],
+    normal: [...normal, ...normal.map((x) => -x)],
+    index: [...index, ...index.flatMap((_, i) => (i % 3 ? [] : [index[i] + points, index[i + 2] + points, index[i + 1] + points]))],
+  };
+}
 
 /** Healthy Switch: a burger. */
 function burger(q: Fine) {
@@ -101,5 +152,36 @@ function buyButton(q: Fine) {
   return [ring, stand(new THREE.Mesh(shape, toy(print)))];
 }
 
-export const TOYS = { healthy: burger, friction: sieve, headroom: note, bumper: buyButton };
+const TOYS = { healthy: burger, friction: sieve, headroom: note, bumper: buyButton };
 export type ToyOf = keyof typeof TOYS;
+
+/** Cut-outs of all of them, one after the other. Ask again and again: each is
+ *  built one time, photographed the next and then thrown away, and either of
+ *  those is most of a frame. */
+export function openStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, q: Fine) {
+  const left = Object.keys(TOYS) as ToyOf[];
+  let model: THREE.Group | null = null;
+  return (): { key: ToyOf; photo: Photo } | null => {
+    const [key] = left;
+    if (!key) return null;
+    if (!model) {
+      model = new THREE.Group().add(...TOYS[key](q));
+      model.position.y = 1.2;
+      return null;
+    }
+    const made = model;
+    model = null;
+    left.shift();
+    scene.add(made);
+    /* the burger sets off nearest to you */
+    const photo = takePhoto(renderer, scene, [made], key === "healthy" ? 900 : 640);
+    scene.remove(made);
+    made.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      if (key === "bumper") (o.material as THREE.MeshPhysicalMaterial).map?.dispose();
+    });
+    return { key, photo };
+  };
+}
+export type Studio = ReturnType<typeof openStudio>;

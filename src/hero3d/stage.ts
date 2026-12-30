@@ -1,25 +1,19 @@
 import * as THREE from "three";
 import { TOKENS as T, color } from "./kit";
 import { LETTERS } from "./letters";
-import { clamp01, lerp, near, span, type Now } from "./motion";
+import { clamp01, lerp, near, smooth, span, type Now } from "./motion";
 import { mix } from "./paint";
 
 /* --------------------------------------------------------------------------
-   THE STAGE, AND THREE STEPS DOWN FROM IT.
+   THE STAGE, AND THE WALL UNDER IT.
 
-   One colour is the sky, the floors and the fronts of the steps, so the page
-   is a single sheet of it and everything on the stage stands out. It fills
-   with the colour of whatever letter is being looked at, goes dark at night,
-   and on the way down turns from yellow to orange to coral.
+   One colour is the sky, the floors and the wall, so the page is a single sheet
+   of it and everything on the stage stands out. It fills with the colour of
+   whatever letter is being looked at, goes dark at night, and on the way down
+   turns from yellow to orange to coral.
    -------------------------------------------------------------------------- */
 
-/** how deep a step is */
-export const RUN = 5.4;
-/** And how high each of the floors is: the stage, and then the steps. Upright the
- *  first is a long way down, because the front of the stage is what the words
- *  are read on. */
-export const floorOf = (tall: boolean, k: number) => (tall && k ? -7.6 - 6.4 * k : -4.6 * k);
-/** where the stage ends and the first step begins */
+/** where the stage ends and the wall goes down */
 export const edgeOf = (tall: boolean) => (tall ? 2.6 : 2.7);
 const ACROSS = 60;
 /** at night a letter's colour is only a hint, or white could not be read on it */
@@ -58,48 +52,51 @@ function lightPool(tall: boolean) {
   return { mesh, material };
 }
 
-/** flat sheets, `ACROSS` either way, as one mesh. Each is two edges of itself */
-function sheets(edges: [y0: number, z0: number, y1: number, z1: number][], normal: [number, number, number]) {
+/** flat sheets, `ACROSS` either way, as one mesh. Each is two edges of itself, and
+ *  is either a floor or a wall */
+export function sheets(...edges: [y0: number, z0: number, y1: number, z1: number][]) {
   const g = new THREE.BufferGeometry();
   const at = edges.flatMap(([y0, z0, y1, z1]) => [-ACROSS, y0, z0, ACROSS, y0, z0, -ACROSS, y1, z1, ACROSS, y1, z1]);
   g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(edges.flatMap(() => [normal, normal, normal, normal].flat()), 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(edges.flatMap(() => [0, 0, 1, 0, 0, 1, 1, 1]), 2));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(edges.flatMap(([, z0, , z1]) => Array.from({ length: 4 }, () => (z0 === z1 ? [0, 0, 1] : [0, 1, 0])).flat()), 3));
   g.setIndex(edges.flatMap((_, i) => [0, 1, 2, 1, 3, 2].map((n) => n + i * 4)));
   return g;
 }
 
-/** The fronts are not lit, on purpose. That is what keeps the floor and the sky
- *  one seamless colour, with a step in it. */
-const front = () =>
+/** The wall is not lit, on purpose. That is what keeps the floor and the sky one
+ *  seamless colour, with an edge in it. It is a little darker close under the
+ *  stage and close to the floor. */
+export const front = (tall: boolean, foot: number) =>
   new THREE.ShaderMaterial({
-    uniforms: { tint: { value: new THREE.Color() }, dark: { value: new THREE.Color() }, lip: { value: 0.3 } },
-    vertexShader: "varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    uniforms: { tint: { value: new THREE.Color() }, dark: { value: new THREE.Color() }, top: { value: new THREE.Color(1, 1, 1) }, lip: { value: 0.3 } },
+    vertexShader: "varying float y; void main() { y = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `
-      uniform vec3 tint, dark; uniform float lip; varying vec2 v;
+      uniform vec3 tint, dark, top; uniform float lip; varying float y;
       void main() {
-        float e = fwidth(v.y) * 0.75;
-        float shade = mix(0.62, 0.34, smoothstep(0.0, 0.9, v.y));
-        gl_FragColor = vec4(mix(mix(tint, dark, shade), mix(tint, vec3(1.0), lip), smoothstep(0.978 - e, 0.978 + e, v.y)), 1.0);
+        float e = fwidth(y) * 0.75;
+        float shade = 0.2 + 0.36 * exp(y * 0.55) + 0.16 * exp((${foot.toFixed(2)} - y) * 1.1);
+        gl_FragColor = vec4(mix(mix(tint, dark, shade), mix(tint, top, lip), smoothstep(-e, e, y + ${tall ? "0.26" : "0.1"})), 1.0);
         #include <colorspace_fragment>
         gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
       }`,
   });
 
-export function makeStage(scene: THREE.Scene, tall: boolean) {
+/** `foot` is how low the wall goes */
+export function makeStage(scene: THREE.Scene, tall: boolean, foot: number) {
   const edge = edgeOf(tall);
-  const floors = [0, 1, 2, 3].map((k) => floorOf(tall, k));
   const sky = color(T.sun);
   scene.background = sky;
   const pool = lightPool(tall);
   scene.add(pool.mesh);
 
   const floor = new THREE.ShadowMaterial();
-  const tops = sheets(floors.map((y, k) => [y, k < 3 ? edge + RUN * k : edge + RUN * 2 + 60, y, k ? edge + RUN * (k - 1) : -50]), [0, 1, 0]);
-  const ground = new THREE.Mesh(tops, floor);
+  /* and shadows fall on the wall as well, a hair in front of it. Any closer and on
+     a phone, which looks from further off, the two of them show through each other */
+  const hair = edge + 0.03;
+  const ground = new THREE.Mesh(sheets([0, edge, 0, -50], [foot, edge + 60, foot, edge], [foot, hair, 0, hair]), floor);
   ground.receiveShadow = true;
-  const riser = front();
-  scene.add(ground, new THREE.Mesh(sheets([0, 1, 2].map((k) => [floors[k + 1], edge + RUN * k, floors[k], edge + RUN * k]), [0, 0, 1]), riser));
+  const wall = front(tall, foot);
+  scene.add(ground, new THREE.Mesh(sheets([foot, edge, 0, edge]), wall));
 
   /* the soft dark under a thing, which is what stands it on the floor */
   const shade = new THREE.MeshBasicMaterial({ map: glowing([[0, 1], [0.55, 0.45], [1, 0]]), transparent: true, depthWrite: false });
@@ -118,13 +115,13 @@ export function makeStage(scene: THREE.Scene, tall: boolean) {
     if (k) tint.lerp(paints[k], full < 0.12 ? 1 : 1 - Math.exp(-8 * dt));
     /* going down is going into daylight, whatever time it was */
     const night = asked * (1 - span(dive, 0.03, 0.22));
-    const day = own.copy(sun).lerp(orange, span(dive, 0.1, 0.36)).lerp(coral, span(dive, 0.36, 0.62));
+    const day = own.copy(sun).lerp(orange, smooth(span(dive, 0.08, 0.4))).lerp(coral, smooth(span(dive, 0.32, 0.7)));
     /* by way of coral and violet: navy mixed straight into yellow is brown */
     const stops = [day, coral, violet, dark];
     const i = Math.min(2, Math.floor(night * 3));
     sky.copy(stops[i]).lerp(stops[i + 1], night * 3 - i).lerp(tint, full * lerp(1, AT_NIGHT, night));
 
-    const { uniforms } = riser;
+    const { uniforms } = wall;
     uniforms.tint.value.copy(sky);
     uniforms.dark.value.setRGB(sky.r * 0.86, sky.g * 0.7, sky.b * 0.62);
     uniforms.lip.value = lerp(0.34, 0.1, night);
@@ -136,6 +133,6 @@ export function makeStage(scene: THREE.Scene, tall: boolean) {
     pool.material.opacity = lerp(0.95, 0, clamp01(night * 1.6));
     return night;
   };
-  return { step, under, edge, floors };
+  return { step, under, edge };
 }
 export type Stage = ReturnType<typeof makeStage>;

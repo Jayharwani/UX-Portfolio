@@ -27,7 +27,9 @@ const FIDGET = { every: 9, lasts: 0.9 };
 /** long over */
 const DONE = 99;
 
-/** what is going on around him */
+/** what he takes notice of */
+type Seen = Pick<Now, "t" | "dt" | "intro" | "clock" | "still" | "look" | "dive">;
+/** and what is going on around him */
 export interface Around {
   /** the greeting, or null when there is nowhere to write it yet */
   hi: Words;
@@ -76,7 +78,7 @@ export function makeJay(tall: boolean, q: Fine) {
     return out;
   };
 
-  function step(now: Now, { hi, worry, pulled, bump, give }: Around) {
+  function step(now: Seen, { hi, worry, pulled, bump, give }: Around) {
     const { t, dt, intro: film, clock, still, look } = now;
     const c = film ? clock : DONE;
     group.visible = c > TIME.drop;

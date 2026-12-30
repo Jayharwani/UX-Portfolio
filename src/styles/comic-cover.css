@@ -9,7 +9,8 @@
 /* Lenis does the easing; a second one on top of it is treacle */
 html:has(.cx) { scroll-behavior: auto; }
 
-.cx-hero { --tall-as: max(100svh, 270px); position: relative; background: var(--lilac); }
+.cx { --tall-as: max(100svh, 270px); }
+.cx-hero { position: relative; background: var(--lilac); }
 .cx-stage {
   position: relative;
   height: var(--tall-as);
@@ -21,18 +22,25 @@ html:has(.cx) { scroll-behavior: auto; }
 }
 .cx-stage[data-sky="night"] { color: var(--paper); }
 .cx-stage[data-act="wait"], .cx-stage[data-act="film"] { background: var(--lilac); }
-/* the ball is on the lens when the last of this has gone */
-.cx-surface { position: absolute; inset: 0 0 auto; height: calc(var(--tall-as) * 1.6); pointer-events: none; }
+.cx-surface { position: absolute; inset: 0; pointer-events: none; }
 .cx-world { position: absolute; inset: 0; visibility: hidden; }
 .cx-world canvas { display: block; width: 100%; height: 100%; }
 .cx-world[data-up] { visibility: visible; animation: cx-fade 0.2s both; }
 
 /* What the ball looks like from no distance at all, which is the first thing
-   anybody sees and also the colour of the first chapter. --cover is written by
-   the scene: 1 with the ball on the lens, and 0 as soon as it is off it. */
+   anybody sees. --cover is written by the scene: 1 with the ball on the lens, and
+   0 as soon as it is off it. */
 .cx-cover { position: absolute; z-index: 3; inset: 0; background: var(--lilac); opacity: var(--cover, 0); pointer-events: none; }
 .cx-stage[data-act="wait"] .cx-cover { opacity: 1; }
 .cx-hero[data-hero="still"] .cx-cover { transition: opacity 0.3s; }
+
+/* The line round the window that the first page is seen through: a sheet of ink
+   behind it, cut a little larger. porthole.ts does the cutting. */
+.cx-ring { position: absolute; z-index: 3; inset: 0; background: var(--ink); visibility: hidden; pointer-events: none; }
+
+/* the way in to the first page for a keyboard, while there is a ride in between */
+.cx-door { top: 0; }
+.cx:not([data-ride]) .cx-door { display: none; }
 
 /* ── the words ─────────────────────────────────────────────────────────── */
 /* --gone is how much of the way off the stage the ball is, from 0 to 1 */
@@ -163,18 +171,6 @@ html:has(.cx) { scroll-behavior: auto; }
 [data-lands] { opacity: 0; transform-origin: 50% 100%; }
 [data-lands][data-landed] { opacity: 1; }
 
-/* ── a boat, on the back cover ─────────────────────────────────────────── */
-.cx-water { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cx-boat { position: absolute; z-index: 2; left: 0; top: 0; width: var(--boat); aspect-ratio: 3 / 2; transform-origin: 50% 74%; will-change: transform; }
-/* cut off behind the hull, or a steep wave shows what is under the boat */
-.cx-crew { position: absolute; left: 16.667%; top: 0; width: 66.667%; clip-path: inset(-300px -300px 8%); }
-.cx-hull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.cx-edge-line, .cx-crease { stroke: var(--ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
-.cx-edge-line { fill: none; }
-.cx-base { fill: var(--paper); }
-.cx-fold-shade { fill: color-mix(in oklab, var(--paper) 84%, var(--ink-soft)); }
-.cx-crease { fill: none; stroke-width: 5; }
-.cx-hull-says { font: 400 43px/1 var(--show); fill: var(--ink); stroke: none; }
 /* ══ the pages ══════════════════════════════════════════════════════════ */
 .cx-card { position: relative; min-height: 100svh; display: grid; align-content: center; background: linear-gradient(transparent 60px, var(--flat) 59px); }
 /* the line is just off the top of the screen once the page has landed */
@@ -186,30 +182,37 @@ html:has(.cx) { scroll-behavior: auto; }
    it. Without it the page is a column of sections, one under another. */
 @media (prefers-reduced-motion: no-preference) {
   .cx-stage { position: sticky; top: 0; }
-  /* 1.6 screens of scroll for the ball to get down to the lens, and then the
-     first page comes up over it. They overlap by a little, while there is only
-     colour */
-  .cx-hero { height: calc(var(--tall-as) + 252vh); }
-  /* and the line along the top of it is not on the screen until it is on its way */
-  .cx-hero[data-hero="still"] { height: calc(var(--tall-as) + 100vh + 8px); }
+  /* the line along the top of the first page is not on the screen until it is on
+     its way */
+  .cx-hero { height: calc(var(--tall-as) + 100vh + 8px); }
   /* pages do not start on whole pixels, and half of one is enough to see the
      line along the top. They stick, so landing a little too far is just right */
   .cx-turn, #work { scroll-margin-top: -2px; }
   .cx-turn { position: relative; z-index: 1; margin-top: -100vh; }
-  /* the first one is the colour of what it covers, and has no edge to draw */
-  .cx-hero[data-hero="3d"] + div > .cx-turn:first-child .cx-rim path:last-child { stroke: none; }
-  /* and must not bow up into the picture before the ball has covered it */
-  .cx-hero[data-hero="3d"] + div > .cx-turn:first-child .cx-rim { clip-path: inset(67px 0 0); }
   /* a page taller than the screen sticks by its foot, so that all of it has
      been read before the next one covers it; --tall is measured */
   .cx-strip, .cx-panel { will-change: transform; }
-  .cx-turn > .cx-card { position: sticky; top: min(0px, calc(100vh - var(--tall, 100vh))); will-change: transform; }
+  .cx-turn .cx-card { position: sticky; top: min(0px, calc(100vh - var(--tall, 100vh))); will-change: transform; }
   .cx-hold { height: calc(100vh + 42vh); }
   /* on a phone the foot of the page is the buttons: leave them a moment */
   @media (max-width: 900px) { .cx-hold { height: 128vh; } }
+
+  /* THE RIDE is three screens of scroll. The first page is on top of the cover for
+     the last half of it, held at the top of the screen and out of sight, because
+     it is already behind the ball when that opens. After that it is a page like
+     the others, and everything below it is where it always was. All of it is in
+     the unit the stage is in, or a phone's address bar would pull it apart. */
+  .cx[data-ride] .cx-hero { height: calc(var(--tall-as) * 4); }
+  .cx[data-ride] #work > :first-child { margin-top: calc(var(--tall-as) * -2.5); pointer-events: none; }
+  .cx[data-ride] #work > :first-child::after { content: ""; display: block; height: calc(var(--tall-as) * 1.5); }
+  .cx[data-ride] #work > :first-child > .cx-pin { position: sticky; top: 0; }
+  .cx[data-ride] #work > :first-child .cx-card { visibility: hidden; pointer-events: auto; }
+  .cx[data-ride] #work > :first-child .cx-rim path:last-child { stroke: none; }
+  /* a link to it goes to where it has opened, and not to where it lies */
+  .cx[data-ride] :is(#work, #work > :first-child) { scroll-margin-top: calc(var(--tall-as) * -1.5 - 2px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cx-hero { --tall-as: calc(max(100svh, 270px) + 8px); }
+  .cx { --tall-as: calc(max(100svh, 270px) + 8px); }
   .cx-hold { display: none; }
 }
 

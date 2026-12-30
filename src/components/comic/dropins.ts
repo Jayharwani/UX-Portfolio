@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import type { IssueKey } from "../../data/issues";
 import type { Photo } from "../../hero3d/photo";
+import { opened, rideLong } from "./porthole";
 
 /* --------------------------------------------------------------------------
    THE TOYS FALL INTO THE PAGE.
@@ -8,7 +9,8 @@ import type { Photo } from "../../hero3d/photo";
    A burger tumbles down through the lilac, lands in the first frame of the
    first chapter and is the drawn burger from then on. The other three chapters do the
    same. A toy follows its chapter, so the scroll plays it both ways, and a
-   jump from the cover plays it once by itself.
+   jump from the cover plays it once by itself. The first chapter does not move:
+   it opens, and the burger goes by that.
 
    Until there is a picture of a toy its drawing is simply there, as it always
    was, and so it is for anybody who asked for less motion.
@@ -68,6 +70,7 @@ export function dropIn(key: IssueKey, { canvas: toy, wide }: Photo): () => void 
   };
   measure();
   const wanted = () => {
+    if (first && rideLong()) return max(0, (opened() - 0.5) / 0.5);
     const { at, over } = fallOf(deep / innerHeight);
     return min(1, max(0, 1 - ((turn.getBoundingClientRect().top + deep) / innerHeight - at) / over));
   };

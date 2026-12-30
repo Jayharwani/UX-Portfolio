@@ -9,23 +9,27 @@ import { gsap } from "gsap";
    lies and its nose grows, the cart gets away.
    -------------------------------------------------------------------------- */
 
-type Act = (turn: HTMLElement, row: boolean) => void;
+/** `late` is for a page that lies where it is for a while before it is seen, and
+ *  says for how long */
+type Late = (() => number) | null;
+type Act = (turn: HTMLElement, row: boolean, late: Late) => void;
 
 /** a timeline over the stretch where `on` is properly in view: on a wide
  *  screen that is while the page is held still, on a phone it is while that
  *  one frame crosses the middle */
-function scene(turn: HTMLElement, frame: number, row: boolean) {
+function scene(turn: HTMLElement, frame: number, row: boolean, late: Late = null) {
   const at = turn.querySelectorAll<HTMLElement>(".cx-panel")[frame];
+  const more = (px = 0) => `top+=${px + (late?.() ?? 0)}`;
   return gsap.timeline({
     defaults: { ease: "power2.out", duration: 0.5 },
     scrollTrigger: row
-      ? { trigger: turn, start: "top 34%", end: () => `top+=${innerHeight * 0.34} top`, scrub: 0.45 }
-      : { trigger: at.parentElement, start: () => `top+=${at.offsetTop} 72%`, end: () => `top+=${at.offsetTop} 14%`, scrub: 0.45 },
+      ? { trigger: turn, start: () => (late ? `${more(innerHeight * -0.2)} top` : "top 34%"), end: () => `${more(innerHeight * (late ? 0.5 : 0.34))} top`, scrub: 0.45 }
+      : { trigger: at.parentElement, start: () => `${more(at.offsetTop)} 72%`, end: () => `${more(at.offsetTop)} 14%`, scrub: 0.45 },
   });
 }
 
 export const ACTS: Record<string, Act> = {
-  healthy(turn, row) {
+  healthy(turn, row, late) {
     const q = gsap.utils.selector(turn);
     const layers = q<SVGGElement>(".cx-layer > g");
     const flag = layers.pop()!;
@@ -38,7 +42,7 @@ export const ACTS: Record<string, Act> = {
       .fromTo(layers, { y: 0 }, { y: (i: number) => i * -21, rotate: (i: number) => [0, 2, -3, 5][i], transformOrigin: "50% 50%", ease: "power2.out" })
       .to(layers, { y: 0, rotate: 0, stagger: 0.05 })
       .from(flag, { y: -330, rotate: -9, transformOrigin: "50% 50%" }, "<0.2");
-    const lunch = scene(turn, 0, row).to({}, { duration: 1 });
+    const lunch = scene(turn, 0, row, late).to({}, { duration: 1 });
     const eat = () => {
       const p = lunch.progress();
       const brought = turn.hasAttribute("data-toy");
@@ -47,7 +51,7 @@ export const ACTS: Record<string, Act> = {
     };
     lunch.eventCallback("onUpdate", eat);
     eat();
-    scene(turn, 2, row)
+    scene(turn, 2, row, late)
       .from(q(".cx-solo"), { yPercent: 84, ease: "back.out(1.7)" }, 0.1)
       .from(q(".cx-burst"), { scale: 0.2, rotate: -200, opacity: 0, ease: "back.out(2)" }, 0.45);
   },
@@ -71,14 +75,5 @@ export const ACTS: Record<string, Act> = {
     scene(turn, 2, row)
       .from(q(".cx-plane"), { xPercent: row ? -190 : -120, yPercent: 130, rotate: 24, scale: 0.6, ease: "power1.out", duration: 1 }, 0)
       .from(q(".cx-burst"), { scale: 0.2, rotate: 220, opacity: 0, ease: "back.out(2)" }, 0.6);
-  },
-  hello(turn) {
-    const q = gsap.utils.selector(turn);
-    gsap
-      .timeline({ scrollTrigger: { trigger: turn, start: "top 60%", end: "top top", scrub: 0.6 } })
-      .from(q(".cx-moon"), { yPercent: 230, duration: 1, ease: "power2.out" }, 0)
-      .from(q(".cx-hello .cx-l"), { yPercent: 170, rotate: (i: number) => (i % 2 ? 30 : -30), opacity: 0, duration: 0.4, ease: "back.out(2)", stagger: 0.03 }, 0)
-      .from(q(".hb-lit"), { fill: "var(--unlit)", duration: 0.05, ease: "none", stagger: 0.05 }, 0.2)
-      .from(q(".cx-hello-sub, .cx-hello .cx-acts, .cx-address"), { y: 90, opacity: 0, duration: 0.4, ease: "back.out(1.7)", stagger: 0.08 }, 0.35);
   },
 };
